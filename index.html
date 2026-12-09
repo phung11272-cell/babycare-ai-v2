@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f6f8ff"><meta name="description" content="Ứng dụng theo dõi và chăm sóc bé cùng BabyCare AI">
+<link rel="manifest" href="/manifest.json"><link rel="stylesheet" href="/style.css">
+<title>BabyCare AI</title>
+</head>
+<body>
+<header class="topbar"><div class="brand"><div class="brand-icon">🧸</div><div><b>BabyCare <span>AI</span></b><small>Chăm bé nhẹ nhàng mỗi ngày</small></div></div><button class="icon-btn" id="profileBtn" aria-label="Hồ sơ">👶</button></header>
+<main id="app">
+<section class="hero card"><div><span class="eyebrow">NHẬT KÝ HÔM NAY</span><h1 id="greeting">Chào bạn và bé yêu! 💗</h1><p id="babySummary">Thêm hồ sơ bé để bắt đầu theo dõi.</p></div><div class="hero-art">🌤️</div></section>
+<section class="stats-grid">
+<div class="stat card"><span>🍼</span><small>Sữa hôm nay</small><b id="milkTotal">0 ml</b></div>
+<div class="stat card"><span>😴</span><small>Giấc ngủ</small><b id="sleepTotal">0 giờ</b></div>
+<div class="stat card"><span>🥣</span><small>Bữa ăn</small><b id="mealTotal">0 bữa</b></div>
+</section>
+<section class="panel card" id="homePanel"><div class="section-head"><div><span class="eyebrow">THEO DÕI</span><h2>Chăm sóc bé hôm nay</h2></div><span class="date-pill" id="today"></span></div>
+<div class="quick-grid">
+<button class="quick" data-open="feeding"><i>🍼</i><b>Ghi sữa</b><small>Lượng sữa bé uống</small></button>
+<button class="quick" data-open="sleep"><i>🌙</i><b>Giấc ngủ</b><small>Giờ ngủ và thức</small></button>
+<button class="quick" data-open="meals"><i>🥑</i><b>Ăn dặm</b><small>Bữa ăn của bé</small></button>
+<button class="quick" data-open="growth"><i>📏</i><b>Tăng trưởng</b><small>Cân nặng, chiều cao</small></button>
+</div></section>
+<section class="panel card"><div class="section-head"><div><span class="eyebrow">GẦN ĐÂY</span><h2>Nhật ký hoạt động</h2></div><button class="text-btn" id="viewAll">Xem tất cả</button></div><div id="recentList" class="empty">Chưa có hoạt động. Hãy ghi nhận lần đầu nhé!</div></section>
+</main>
+<section id="view" class="view hidden"></section>
+<nav class="bottom-nav">
+<button class="nav-item active" data-tab="home"><span>⌂</span><small>Trang chủ</small></button>
+<button class="nav-item" data-tab="tracking"><span>📋</span><small>Theo dõi</small></button>
+<button class="nav-item" data-tab="vaccines"><span>💉</span><small>Tiêm chủng</small></button>
+<button class="nav-item" data-tab="menu"><span>🥗</span><small>Thực đơn</small></button>
+<button class="nav-item" data-tab="profile"><span>👶</span><small>Hồ sơ</small></button>
+</nav>
+<button class="chat-fab" id="chatFab" aria-label="Chat với BabyCare AI">💬</button>
+<div class="modal hidden" id="modal"><div class="modal-sheet"><div class="sheet-head"><h2 id="modalTitle">Ghi nhận</h2><button id="closeModal" class="icon-btn">✕</button></div><form id="entryForm"></form></div></div>
+<div class="toast" id="toast"></div>
+<script src="/app.js" defer></script>
+</body></html>
