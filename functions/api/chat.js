@@ -1,0 +1,40 @@
+const MODEL = "gemini-3.5-flash-lite";
+const API_URL = "https://generativelanguage.googleapis.com/v1beta/interactions";
+const SYSTEM = `Bạn là BabyCare AI, trợ lý thông tin chăm sóc trẻ em. Trả lời bằng tiếng Việt, rõ ràng, ấm áp, ngắn gọn và dựa trên bằng chứng. Không chẩn đoán bệnh, không kê đơn, không thay thế bác sĩ. Với dấu hiệu nguy hiểm như khó thở, tím tái, co giật, li bì khó đánh thức, mất nước nặng hoặc trẻ dưới 3 tháng sốt từ 38°C, hướng dẫn đưa trẻ đi cấp cứu/khám ngay. Không khẳng định lịch tiêm, liều thuốc hoặc lượng ăn là áp dụng cho mọi trẻ; khuyên xác nhận với bác sĩ/cơ sở tiêm chủng. Với trẻ dưới 6 tháng, không khuyến khích ăn dặm sớm; thông thường bắt đầu khoảng 6 tháng khi có dấu hiệu sẵn sàng.`;
+export async function onRequestPost({ request, env }) {
+  try {
+    if (!env.GEMINI_API_KEY) return json({ error: "Thiếu GEMINI_API_KEY trong cấu hình Cloudflare Pages." }, 503);
+    const body = await request.json();
+    const message = String(body.message || "").trim().slice(0, 5000);
+    if (!message) return json({ error: "Vui lòng nhập câu hỏi." }, 400);
+    const history = Array.isArray(body.history) ? body.history.slice(-8) : [];
+    const transcript = history.map(x => (x.role === "assistant" ? "Trợ lý" : "Người dùng") + ": " + String(x.text || "").slice(0, 2500)).join("\n");
+    const input = (transcript ? "Lịch sử hội thoại:\n" + transcript + "\n\n" : "") + "Người dùng: " + message;
+    const response = await fetch(API_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-goog-api-key": env.GEMINI_API_KEY },
+      body: JSON.stringify({ model: MODEL, input, system_instruction: SYSTEM, store: false, generation_config: { temperature: 0.5, max_output_tokens: 900 } })
+    });
+    const raw = await response.json();
+    if (!response.ok) return json({ error: raw.error?.message || "Gemini API trả về lỗi.", details: raw }, response.status);
+    const reply = extractText(raw);
+    if (!reply) return json({ error: "Gemini không trả về nội dung văn bản.", details: raw }, 502);
+    return json({ reply, model: MODEL });
+  } catch (e) {
+    return json({ error: "Lỗi xử lý máy chủ: " + (e?.message || "Unknown") }, 500);
+  }
+}
+function extractText(data) {
+  if (typeof data.output_text === "string") return data.output_text;
+  const steps = Array.isArray(data.steps) ? data.steps : [];
+  const texts = [];
+  for (const step of steps) {
+    if (step.type === "model_output" && Array.isArray(step.content)) {
+      for (const part of step.content) if (part.type === "text" && part.text) texts.push(part.text);
+    }
+  }
+  return texts.join("\n").trim();
+}
+function json(data, status = 200) {
+  return new Response(JSON.stringify(data), { status, headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" } });
+}
