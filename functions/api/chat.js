@@ -20,11 +20,10 @@ export async function onRequestPost({ request, env }) {
     if (env.GEMINI_API_KEY) {
       const gemini = await callGemini(env.GEMINI_API_KEY, input);
       if (gemini.ok) return json({ reply: gemini.reply, model: GEMINI_MODEL, provider: "Gemini" });
-      if (!isLocationError(gemini.error, gemini.status)) {
-        // Các lỗi xác thực/cấu hình khác không nên bị che bởi fallback.
-        if (gemini.status !== 429 && gemini.status < 500) {
-          return json({ error: gemini.error || "Gemini API trả về lỗi." }, gemini.status);
-        }
+      // Gemini có thể lỗi do khu vực, model, quota hoặc định dạng API.
+      // Nếu có Workers AI binding thì thử dự phòng với mọi lỗi Gemini.
+      if (!gemini.ok) {
+        console.error("Gemini failed; trying Workers AI:", gemini.status, gemini.error);
       }
     }
 
@@ -37,15 +36,23 @@ export async function onRequestPost({ request, env }) {
         })),
         { role: "user", content: message }
       ];
-      const result = await env.AI.run(CF_MODEL, {
-        messages,
-        max_tokens: 900,
-        temperature: 0.5,
-        chat_template_kwargs: { enable_thinking: false }
-      });
-      const reply = typeof result === "string" ? result : (result?.response || result?.output_text || "");
-      if (!reply) return json({ error: "Workers AI không trả về nội dung. Vui lòng thử lại." }, 502);
-      return json({ reply, model: CF_MODEL, provider: "Cloudflare Workers AI" });
+      try {
+        const result = await env.AI.run(CF_MODEL, {
+          messages,
+          max_tokens: 900,
+          temperature: 0.5,
+          chat_template_kwargs: { enable_thinking: false }
+        });
+        const reply = typeof result === "string" ? result : (result?.response || result?.output_text || "");
+        if (!reply) return json({ error: "Workers AI không trả về nội dung. Kết quả: " + JSON.stringify(result).slice(0, 700) }, 502);
+        return json({ reply, model: CF_MODEL, provider: "Cloudflare Workers AI" });
+      } catch (aiError) {
+        console.error("Workers AI failed:", aiError);
+        return json({
+          error: "Workers AI cũng gặp lỗi: " + (aiError?.message || "Unknown error") +
+            (env.GEMINI_API_KEY ? " | Gemini: " + (gemini?.error || "không thành công") : "")
+        }, 502);
+      }
     }
 
     return json({
