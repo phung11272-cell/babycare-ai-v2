@@ -94,7 +94,14 @@ function vaccineSchedule(){
  ['td7','Uốn ván – bạch hầu giảm liều (Td)','7 tuổi','84',0,0,'Mốc tham khảo; nhân viên y tế kiểm tra lịch đã tiêm.'],
  ['hpv9','HPV – xem xét từ 9 tuổi','Từ 9 tuổi','108',0,0,'Được đưa vào danh mục TCMR từ 01/07/2026; lịch triển khai và số liều theo hướng dẫn hiện hành, giới tính/độ tuổi và loại vắc xin.']
  ];
- return rows.map(r=>({id:r[0],name:r[1],age:r[2],dueDate:addMonthsISO(birth,+r[3],r[4]),note:r[6],kind:'TCMR / lịch tham khảo'}));
+ const result=rows.map(r=>({id:r[0],name:r[1],age:r[2],dueDate:addMonthsISO(birth,+r[3],r[4]),note:r[6],kind:'TCMR / lịch tham khảo'}));
+ const records=data.vaccineRecords||{};
+ const shift=(target,source,months,days=0)=>{if(records[source]?.actualDate){const item=result.find(x=>x.id===target);if(item)item.dueDate=addMonthsISO(records[source].actualDate,months,days)}};
+ shift('combo2','combo1',1);shift('combo3','combo2',1);
+ shift('opv2','opv1',1);shift('opv3','opv2',1);
+ shift('rota2','rota1',1);shift('pcv2','pcv1',2);
+ shift('je2','je1',0,7);shift('je3','je1',12,0);
+ return result;
 }
 
 function renderHomeReminders(){
