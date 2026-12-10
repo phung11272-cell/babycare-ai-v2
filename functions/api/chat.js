@@ -13,7 +13,8 @@ export async function onRequestPost({ request, env }) {
     const transcript = history.map(x =>
       (x.role === "assistant" ? "Trợ lý" : "Người dùng") + ": " + String(x.text || "").slice(0, 2500)
     ).join("\n");
-    const input = (transcript ? "Lịch sử hội thoại:\n" + transcript + "\n\n" : "") + "Người dùng: " + message;
+    const context = body.context && typeof body.context === "object" ? JSON.stringify(body.context).slice(0, 7000) : "";
+    const input = (context ? "Thông tin bé và nhật ký do gia đình cung cấp (chỉ dùng để tham khảo, không tự suy diễn):\\n" + context + "\\n\\n" : "") + (transcript ? "Lịch sử hội thoại:\\n" + transcript + "\\n\\n" : "") + "Người dùng: " + message;
 
     // Ưu tiên Gemini nếu có key. Nếu Google từ chối IP Cloudflare vì định vị khu vực,
     // tự động chuyển sang Workers AI, không làm người dùng phải gửi lại câu hỏi.
@@ -29,7 +30,7 @@ export async function onRequestPost({ request, env }) {
 
     if (env.AI && typeof env.AI.run === "function") {
       const messages = [
-        { role: "system", content: SYSTEM },
+        { role: "system", content: SYSTEM + (context ? "\\n\\nThông tin hồ sơ và nhật ký hiện tại: " + context : "") },
         ...history.map(x => ({
           role: x.role === "assistant" ? "assistant" : "user",
           content: String(x.text || "").slice(0, 2500)
