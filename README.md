@@ -14,7 +14,7 @@
 Ứng dụng hỗ trợ đồng bộ thủ công và tự động sau khi cấu hình D1. Cần thực hiện một lần:
 1. Trong Cloudflare Dashboard, mở **Workers & Pages → D1 SQL Database** và tạo database, ví dụ `babycare-db`.
 2. Mở database vừa tạo, vào **Console** và chạy toàn bộ nội dung file `schema.sql` trong repository.
-3. Mở **Workers & Pages → Pages → babycare-ai-v2 → Settings → Functions → D1 database bindings**.
+3. Mở **Workers & Pages → Pages → babycare-ai-v2 → Settings → Bindings → Add → D1 database bindings**.
 4. Thêm binding với **Variable name: `DB`**, chọn database `babycare-db`, lưu lại và redeploy Pages.
 5. Mở ứng dụng trên thiết bị đang có dữ liệu, vào **Tiện ích → Sao lưu dữ liệu**, tạo khóa đồng bộ 64 ký tự và bấm **Lưu dữ liệu lên Cloud**.
 6. Trên thiết bị còn lại, nhập đúng khóa đồng bộ rồi bấm **Tải dữ liệu từ Cloud**. Sau lần tải đầu, các thay đổi mới sẽ tự đồng bộ sau khoảng 2 giây.
