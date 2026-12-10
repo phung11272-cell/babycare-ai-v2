@@ -1,7 +1,7 @@
 const $=s=>document.querySelector(s), today=new Date().toISOString().slice(0,10);
 const KEY='babycare_v2_data';
 let data=JSON.parse(localStorage.getItem(KEY)||'null')||{baby:{},entries:[],vaccines:[],chat:[]};
-const save=()=>localStorage.setItem(KEY,JSON.stringify(data));
+const save=()=>{localStorage.setItem(KEY,JSON.stringify(data));if(typeof window.babycareScheduleSync==='function')window.babycareScheduleSync();};
 const fmtDate=d=>new Date(d+'T00:00:00').toLocaleDateString('vi-VN');
 function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('show');setTimeout(()=>e.classList.remove('show'),2200)}
 function ageText(b){if(!b.birth)return 'Chưa có ngày sinh';let m=Math.max(0,(new Date().getFullYear()-new Date(b.birth+'T00:00:00').getFullYear())*12+new Date().getMonth()-new Date(b.birth+'T00:00:00').getMonth());return m<1?'Dưới 1 tháng':m+' tháng tuổi'}
