@@ -146,7 +146,7 @@ function renderVaccines(){
 }
 function checkVaccineNotifications(){
  if(!('Notification'in window)||Notification.permission!=='granted'||!data.baby.birth)return;
- const due=[...vaccineSchedule(),...(data.customVaccines||[])].filter(x=>!data.vaccineRecords?.[x.id]?.actualDate).filter(x=>{const n=dayDiff(x.dueDate,today);return n>=0&&n<=7});
+ const due=[...vaccineSchedule(),...(data.customVaccines||[])].filter(x=>!data.vaccineRecords?.[x.id]?.actualDate&&!data.vaccineRecords?.[x.id]?.legacyDone).filter(x=>{const n=dayDiff(x.dueDate,today);return n>=0&&n<=7});
  if(!due.length)return;
  const last=data.vaxNoticeDate||'';if(last===today)return;
  data.vaxNoticeDate=today;save();
