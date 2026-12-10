@@ -18,3 +18,4 @@ Backend nằm tại `functions/api/chat.js`, sử dụng Gemini Interactions API
 
 ## An toàn
 Lịch tiêm chủng và thực đơn chỉ mang tính tham khảo; cần đối chiếu lịch tiêm hiện hành, loại vắc xin, tiền sử và tư vấn chuyên môn. BabyCare AI không chẩn đoán hoặc kê đơn.
+    Update deployment.
