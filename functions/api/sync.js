@@ -11,10 +11,10 @@ export async function onRequestGet({ request, env }) {
     ).bind(keyHash).first();
 
     if (!row) return json({ found: false });
-    let data;
-    try { data = JSON.parse(row.data_json); }
+    let encrypted;
+    try { encrypted = JSON.parse(row.data_json); }
     catch { return json({ error: "Dữ liệu Cloud bị lỗi định dạng." }, 500); }
-    return json({ found: true, data, updatedAt: row.updated_at });
+    return json({ found: true, encrypted, updatedAt: row.updated_at });
   } catch (error) {
     console.error("BabyCare D1 read failed:", error);
     return json({ error: "Không đọc được cơ sở dữ liệu D1." }, 500);
@@ -33,13 +33,13 @@ export async function onRequestPost({ request, env }) {
     }
 
     const body = JSON.parse(raw);
-    const data = body?.data;
-    if (!data || typeof data !== "object" || !data.baby ||
-        !Array.isArray(data.entries) || !Array.isArray(data.vaccines)) {
-      return json({ error: "Gói dữ liệu BabyCare không hợp lệ." }, 400);
+    const encrypted = body?.encrypted;
+    if (!encrypted || encrypted.algorithm !== "AES-GCM" ||
+        typeof encrypted.iv !== "string" || typeof encrypted.ciphertext !== "string") {
+      return json({ error: "Gói dữ liệu mã hóa không hợp lệ." }, 400);
     }
 
-    const dataJson = JSON.stringify(data);
+    const dataJson = JSON.stringify(encrypted);
     const updatedAt = new Date().toISOString();
     const expected = typeof body.expectedUpdatedAt === "string"
       ? body.expectedUpdatedAt
