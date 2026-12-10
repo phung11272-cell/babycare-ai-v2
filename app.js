@@ -96,7 +96,7 @@ function vaccineSchedule(){
  ];
  const result=rows.map(r=>({id:r[0],name:r[1],age:r[2],dueDate:addMonthsISO(birth,+r[3],r[4]),note:r[6],kind:'TCMR / lịch tham khảo'}));
  const records=data.vaccineRecords||{};
- const shift=(target,source,months,days=0)=>{if(records[source]?.actualDate){const item=result.find(x=>x.id===target);if(item)item.dueDate=addMonthsISO(records[source].actualDate,months,days)}};
+ const shift=(target,source,months,days=0)=>{const item=result.find(x=>x.id===target);if(!item)return;if(records[source]?.nextDate)item.dueDate=records[source].nextDate;else if(records[source]?.actualDate)item.dueDate=addMonthsISO(records[source].actualDate,months,days)};
  shift('combo2','combo1',1);shift('combo3','combo2',1);
  shift('opv2','opv1',1);shift('opv3','opv2',1);
  shift('rota2','rota1',1);shift('pcv2','pcv1',2);
@@ -106,7 +106,7 @@ function vaccineSchedule(){
 
 function renderHomeReminders(){
  if(!data.baby.birth)return 'Cập nhật ngày sinh trong Hồ sơ để tính ngày tiêm gợi ý.';
- const pending=vaccineSchedule().filter(x=>!data.vaccineRecords?.[x.id]?.actualDate).sort((a,b)=>dayDiff(a.dueDate,today)-dayDiff(b.dueDate,today));
+ const pending=[...vaccineSchedule(),...(data.customVaccines||[])].filter(x=>!data.vaccineRecords?.[x.id]?.actualDate).sort((a,b)=>dayDiff(a.dueDate,today)-dayDiff(b.dueDate,today));
  if(!pending.length)return '🎉 Các mũi trong lịch tham khảo đã được ghi nhận.';
  return pending.slice(0,4).map(x=>{const d=dayDiff(x.dueDate,today),label=d<0?'Quá ngày gợi ý '+Math.abs(d)+' ngày':d===0?'Đến ngày gợi ý':'Còn '+d+' ngày';return '<div class="record"><div><b>'+esc(x.name)+'</b><small>'+fmtDate(x.dueDate)+'</small></div><span class="badge">'+label+'</span></div>'}).join('');
 }
@@ -141,7 +141,7 @@ function renderVaccines(){
 }
 function checkVaccineNotifications(){
  if(!('Notification'in window)||Notification.permission!=='granted'||!data.baby.birth)return;
- const due=vaccineSchedule().filter(x=>!data.vaccineRecords?.[x.id]?.actualDate).filter(x=>{const n=dayDiff(x.dueDate,today);return n>=0&&n<=7});
+ const due=[...vaccineSchedule(),...(data.customVaccines||[])].filter(x=>!data.vaccineRecords?.[x.id]?.actualDate).filter(x=>{const n=dayDiff(x.dueDate,today);return n>=0&&n<=7});
  if(!due.length)return;
  const last=data.vaxNoticeDate||'';if(last===today)return;
  data.vaxNoticeDate=today;save();
