@@ -43,7 +43,13 @@ export async function onRequestPost({ request, env }) {
           temperature: 0.5,
           chat_template_kwargs: { enable_thinking: false }
         });
-        const reply = typeof result === "string" ? result : (result?.response || result?.output_text || "");
+        const reply = typeof result === "string"
+          ? result
+          : (result?.response ||
+             result?.output_text ||
+             result?.choices?.[0]?.message?.content ||
+             result?.result?.response ||
+             "");
         if (!reply) return json({ error: "Workers AI không trả về nội dung. Kết quả: " + JSON.stringify(result).slice(0, 700) }, 502);
         return json({ reply, model: CF_MODEL, provider: "Cloudflare Workers AI" });
       } catch (aiError) {
