@@ -103,8 +103,72 @@
   function fromB64(value){const bin=atob(value);const out=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)out[i]=bin.charCodeAt(i);return out}
   async function encryptSyncData(value,key){const cryptoKey=await crypto.subtle.importKey('raw',hexKeyBytes(key),{name:'AES-GCM'},false,['encrypt']);const iv=crypto.getRandomValues(new Uint8Array(12));const plain=new TextEncoder().encode(JSON.stringify(value));const encrypted=await crypto.subtle.encrypt({name:'AES-GCM',iv},cryptoKey,plain);return {iv:toB64(iv),ciphertext:toB64(new Uint8Array(encrypted)),algorithm:'AES-GCM'}}
   async function decryptSyncData(envelope,key){if(!envelope||envelope.algorithm!=='AES-GCM')throw Error('Dữ liệu Cloud không đúng định dạng mã hóa.');const cryptoKey=await crypto.subtle.importKey('raw',hexKeyBytes(key),{name:'AES-GCM'},false,['decrypt']);const plain=await crypto.subtle.decrypt({name:'AES-GCM',iv:fromB64(envelope.iv)},cryptoKey,fromB64(envelope.ciphertext));return JSON.parse(new TextDecoder().decode(plain))}
-  let syncTimer=null,syncBusy=false;
-  window.babycareScheduleSync=()=>{if(!localStorage.getItem(SYNC_KEY)||syncBusy)return;clearTimeout(syncTimer);syncTimer=setTimeout(async()=>{syncBusy=true;const ok=await pushCloud(true);syncBusy=false;if(!ok&&typeof toast==='function')toast('Chưa đồng bộ được. Mở Tiện ích → Sao lưu dữ liệu để kiểm tra.');},1800)};
+  // Đồng bộ tự động: đánh dấu thay đổi, đẩy lên Cloud mỗi 10 phút.
+  // Khi mở lại app / quay lại tab, kiểm tra Cloud và nhận bản mới nếu thiết bị chưa có thay đổi chưa đồng bộ.
+  let syncTimer=null,syncBusy=false,syncDirty=false,lastAutoPull=0;
+  const AUTO_SYNC_MS=10*60*1000;
+  function hasLocalBabyData(){
+    return !!(data.baby && Object.values(data.baby).some(v=>String(v||'').trim()) ||
+      (data.entries||[]).length || (data.vaccines||[]).length ||
+      (data.vaccineRecords && Object.keys(data.vaccineRecords).length) ||
+      (data.health||[]).length || (data.medicines||[]).length ||
+      (data.memories||[]).length || (data.reminders||[]).length);
+  }
+  async function autoPullCloud(){
+    const key=localStorage.getItem(SYNC_KEY);
+    if(!key || syncBusy || !navigator.onLine) return;
+    const now=Date.now();
+    if(now-lastAutoPull<15000) return;
+    lastAutoPull=now;
+    syncBusy=true;
+    try{
+      const r=await fetch('/api/sync',{headers:{Authorization:'Bearer '+key},cache:'no-store'});
+      const j=await r.json();
+      if(!r.ok) throw Error(j.error||'Không kiểm tra được Cloud');
+      if(!j.found) return;
+      const currentRev=localStorage.getItem(SYNC_REV)||'';
+      if(j.updatedAt===currentRev) return;
+      // Không tự ghi đè dữ liệu đang sửa trên thiết bị này.
+      if(syncDirty) return;
+      // Nếu thiết bị chưa từng đồng bộ và đã có hồ sơ cục bộ, hỏi trước khi thay thế.
+      if(!currentRev && hasLocalBabyData()){
+        const accept=confirm('Cloud có bản dữ liệu mới. Bạn có muốn tải về và thay thế dữ liệu hiện có trên thiết bị này không?');
+        if(!accept) return;
+      }
+      const remote=await decryptSyncData(j.encrypted,key);
+      if(!remote || typeof remote!=='object' || !remote.baby) throw Error('Dữ liệu Cloud không hợp lệ hoặc khóa đồng bộ không đúng.');
+      localStorage.setItem('babycare_v2_data',JSON.stringify(remote));
+      localStorage.setItem(SYNC_REV,j.updatedAt);
+      syncDirty=false;
+      location.reload();
+    }catch(e){
+      console.warn('BabyCare auto pull:',e);
+    }finally{syncBusy=false}
+  }
+  async function autoPushCloud(){
+    if(syncBusy || !syncDirty || !localStorage.getItem(SYNC_KEY) || !navigator.onLine) return;
+    syncBusy=true;
+    try{
+      const ok=await pushCloud(true);
+      if(ok) syncDirty=false;
+      else if(typeof toast==='function') toast('Đồng bộ chưa hoàn tất. Mở Tiện ích → Sao lưu dữ liệu để kiểm tra.');
+    }finally{syncBusy=false}
+  }
+  window.babycareScheduleSync=()=>{
+    if(!localStorage.getItem(SYNC_KEY)) return;
+    syncDirty=true;
+    if(syncTimer) clearTimeout(syncTimer);
+    syncTimer=setTimeout(autoPushCloud,AUTO_SYNC_MS);
+  };
+  // Lưu định kỳ 10 phút kể từ khi mở ứng dụng.
+  setInterval(autoPushCloud,AUTO_SYNC_MS);
+  // Tự lấy dữ liệu mới nhất khi mở app, quay lại app hoặc quay lại tab.
+  window.addEventListener('pageshow',()=>autoPullCloud());
+  window.addEventListener('focus',()=>autoPullCloud());
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden){autoPullCloud();checkReminders()}});
+  window.addEventListener('online',()=>{autoPullCloud();autoPushCloud()});
+  // Chờ app khởi tạo xong rồi kiểm tra dữ liệu Cloud.
+  setTimeout(autoPullCloud,1200);
   function importData(e){let file=e.target.files[0];if(!file)return;let r=new FileReader();r.onload=()=>{try{let d=JSON.parse(r.result);if(!d||typeof d!=='object'||!d.baby)throw Error();if(!confirm('Thay thế dữ liệu BabyCare hiện tại bằng bản sao này?'))return;const syncKey=String(d._babycareSyncKey||'');delete d._babycareSyncKey;localStorage.setItem('babycare_v2_data',JSON.stringify(d));if(syncKey.length>=32)localStorage.setItem('babycare_v2_sync_key',syncKey);localStorage.removeItem('babycare_v2_sync_revision');location.reload()}catch(_){toast('Tệp sao lưu không hợp lệ.')}};r.readAsText(file)}
   function removeItem(type,id){let map={health:'health',medicine:'medicines',water:'water',memory:'memories',family:'family',reminders:'reminders'}[type];if(!map)return;data[map]=data[map].filter(x=>String(x.id)!==String(id));save();section(type)}
   $('#view').addEventListener('click',e=>{if(e.target.id==='enableNotifications')enableNotifications()});
