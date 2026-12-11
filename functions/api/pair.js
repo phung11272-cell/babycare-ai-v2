@@ -3,6 +3,15 @@ const MAX_ATTEMPTS = 5;
 
 export async function onRequestPost({ request, env }) {
   if (!env.DB) return json({ error: "Chưa cấu hình D1 binding DB." }, 503);
+  const ip = request.headers.get("CF-Connecting-IP") || "unknown";
+  const windowStart = new Date(Date.now() - CODE_TTL_MS).toISOString();
+  try {
+    await env.DB.prepare("DELETE FROM babycare_pair_attempts WHERE window_start < ?").bind(windowStart).run();
+    const attempts = await env.DB.prepare("SELECT attempts FROM babycare_pair_attempts WHERE ip = ?").bind(ip).first();
+    if ((attempts?.attempts || 0) >= 10) return json({ error: "Quá nhiều lần thử. Hãy chờ 5 phút rồi thử lại." }, 429);
+  } catch (error) {
+    return json({ error: "Chưa tạo bảng giới hạn ghép nối trong D1." }, 503);
+  }
   let body;
   try { body = await request.json(); } catch { return json({ error: "Yêu cầu không hợp lệ." }, 400); }
 
@@ -24,6 +33,9 @@ export async function onRequestPost({ request, env }) {
   }
 
   if (body.action === "redeem") {
+    try {
+      await env.DB.prepare("INSERT INTO babycare_pair_attempts (ip, attempts, window_start) VALUES (?, 1, ?) ON CONFLICT(ip) DO UPDATE SET attempts = attempts + 1").bind(ip, new Date().toISOString()).run();
+    } catch (error) { return json({ error: "Không ghi nhận được lượt thử ghép nối." }, 503); }
     const code = String(body.code || "");
     if (!/^\\d{6}$/.test(code)) return json({ error: "Mã phải gồm 6 chữ số." }, 400);
     const hash = await sha256(code);
