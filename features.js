@@ -176,4 +176,41 @@
   function checkReminders(){if(!('Notification'in window)||Notification.permission!=='granted')return;let key='bc-reminder-'+dateNow();if(localStorage.getItem(key))return;let due=data.reminders.filter(x=>!x.done&&x.date===dateNow());if(!due.length)return;localStorage.setItem(key,'1');due.forEach(x=>{try{new Notification('BabyCare AI – '+x.title,{body:(x.time||'')+' '+(x.note||'')})}catch(_){}})}
   checkReminders();
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkReminders()});
+  // BabyCare AI 3.0 — bảng điều khiển sinh động, dùng dữ liệu hiện có, không thay đổi cấu trúc lưu trữ.
+  function bc3Date(d){return d.toISOString().slice(0,10)}
+  function bc3Daily(date){
+    const a=(data.entries||[]).filter(x=>x.date===date);
+    return {milk:a.filter(x=>x.type==='feeding').reduce((s,x)=>s+(+x.amount||0),0),
+      sleep:a.filter(x=>x.type==='sleep').reduce((s,x)=>s+(+x.duration||0),0),
+      meals:a.filter(x=>x.type==='meal').length, count:a.length};
+  }
+  function bc3Streak(){
+    let n=0;const days=new Set((data.entries||[]).map(x=>x.date).concat((data.health||[]).map(x=>x.date)));
+    for(let i=0;i<365;i++){const d=new Date();d.setDate(d.getDate()-i);if(days.has(bc3Date(d)))n++;else if(i>0)break;}
+    return n;
+  }
+  function bc3Dashboard(){
+    const host=document.querySelector('#app');if(!host||host.classList.contains('hidden'))return;
+    let card=document.getElementById('bc3-dashboard');
+    if(!card){card=document.createElement('section');card.id='bc3-dashboard';card.className='bc3-wrap';const stats=document.querySelector('.stats-grid');if(stats)stats.insertAdjacentElement('afterend',card);else host.append(card);}
+    const now=new Date(),days=Array.from({length:7},(_,i)=>{const d=new Date();d.setDate(d.getDate()-(6-i));return {date:bc3Date(d),label:d.toLocaleDateString('vi-VN',{weekday:'short'}),...bc3Daily(bc3Date(d))}});
+    const maxMilk=Math.max(1,...days.map(x=>x.milk)),maxSleep=Math.max(1,...days.map(x=>x.sleep));
+    const today=days[6],streak=bc3Streak(),age=typeof ageMonths==='function'?ageMonths():0;
+    const avatar=age<6?'🧸':age<12?'👶':age<24?'🧒':'🧒🏻';
+    const next=(data.reminders||[]).filter(x=>!x.done&&x.date>=dateNow()).sort((a,b)=>a.date.localeCompare(b.date))[0];
+    const doneMilestones=(data.milestones||[]).length;
+    const bar=(v,m)=>Math.max(4,Math.round(v/m*100));
+    card.innerHTML='<div class="bc3-welcome"><div><span class="bc3-kicker">BABYCARE AI 3.0 · HÀNH TRÌNH CỦA BÉ</span><h2>Mỗi ngày một điều kỳ diệu ✨</h2><p>'+esc(data.baby.name||'Bé yêu')+' đang lớn lên từng ngày. Cùng lưu lại những khoảnh khắc đáng nhớ nhé!</p><div class="bc3-chips"><span>🔥 '+streak+' ngày ghi nhật ký</span><span>🌱 '+doneMilestones+' cột mốc</span></div></div><div class="bc3-avatar">'+avatar+'<i>💗</i></div></div>'+
+    '<div class="bc3-section-title"><b>📈 Tuần này của bé</b><small>7 ngày gần nhất</small></div>'+
+    '<div class="bc3-week">'+days.map(x=>'<div class="bc3-day"><div class="bc3-bars"><i style="height:'+bar(x.milk,maxMilk)+'%"></i><i style="height:'+bar(x.sleep,maxSleep)+'%"></i></div><b>'+x.label+'</b><small>'+x.count+' ghi nhận</small></div>').join('')+'</div>'+
+    '<div class="bc3-legend"><span><i class="milk-dot"></i> Sữa (ml)</span><span><i class="sleep-dot"></i> Ngủ (phút)</span></div>'+
+    '<div class="bc3-today"><div><small>HÔM NAY</small><b>🍼 '+today.milk+' ml sữa</b></div><div><small>&nbsp;</small><b>🌙 '+(today.sleep/60).toFixed(1)+' giờ ngủ</b></div><div><small>&nbsp;</small><b>🥣 '+today.meals+' bữa ăn</b></div></div>'+
+    '<div class="bc3-next">'+(next?'<span>🔔 Nhắc sắp tới</span><b>'+esc(next.title)+'</b><small>'+esc(next.date)+' '+esc(next.time||'')+'</small>':'<span>🌷 Hôm nay thật tuyệt!</span><b>Chưa có nhắc nhở sắp tới</b><small>Thêm lịch nhắc để không bỏ lỡ việc quan trọng.</small>')+'</div>'+
+    '<div class="bc3-actions"><button data-bc3="milestones">🌱 Cột mốc</button><button data-bc3="memory">📸 Kỷ niệm</button><button data-bc3="report">📊 Báo cáo</button></div>';
+    card.querySelectorAll('[data-bc3]').forEach(b=>b.onclick=()=>section(b.dataset.bc3));
+  }
+  bc3Dashboard();
+  setInterval(bc3Dashboard,2500);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)bc3Dashboard()});
+
 })();
