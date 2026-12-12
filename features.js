@@ -92,7 +92,7 @@
   function saveReminder(e){e.preventDefault();let f=new FormData(e.target);data.reminders.push({id:Date.now(),title:f.get('title'),date:f.get('date'),time:f.get('time'),note:f.get('note'),done:false});save();section('reminders')}
   function reportHtml(){let month=dateNow().slice(0,7),entries=data.entries.filter(x=>(x.date||'').startsWith(month)),health=data.health.filter(x=>x.date.startsWith(month)),growth=entries.filter(x=>x.type==='growth'),milk=entries.filter(x=>x.type==='feeding').reduce((s,x)=>s+(+x.amount||0),0),sleep=entries.filter(x=>x.type==='sleep'),sleepM=sleep.reduce((s,x)=>s+(+x.duration||0),0),meals=entries.filter(x=>x.type==='meal').length;let last=growth[growth.length-1];return '<div id="printArea" class="card form-card"><h2>Báo cáo tháng '+month+'</h2><p>'+esc(data.baby.name||'Bé yêu')+' · '+esc(data.baby.birth||'Chưa có ngày sinh')+' · '+esc(data.baby.sex||'Chưa cập nhật')+'</p><div class="report-grid"><div><small>Tổng sữa đã ghi</small><b>'+milk+' ml</b></div><div><small>Giờ ngủ đã ghi</small><b>'+(sleepM/60).toFixed(1)+' giờ</b></div><div><small>Số bữa ăn</small><b>'+meals+'</b></div><div><small>Ghi nhận sức khỏe</small><b>'+health.length+'</b></div></div><h3>Số đo gần nhất trong tháng</h3><p>'+ (last?esc(last.value||'Đã ghi số đo'):'Chưa có số đo tăng trưởng')+'</p><h3>Hoạt động và sức khỏe</h3><p>'+entries.length+' bản ghi chăm sóc; '+health.length+' bản ghi sức khỏe; '+data.milestones.length+' cột mốc đã đánh dấu.</p><h3>Tiêm chủng</h3><p>Xem sổ tiêm chủng ở tab Tiêm chủng; đối chiếu ngày tiêm thực tế và lịch hẹn với cơ sở tiêm.</p><h3>Lưu ý</h3><p>Đây là báo cáo tổng hợp dữ liệu do gia đình nhập, không phải đánh giá y khoa. Số liệu thiếu không đồng nghĩa bé không thực hiện hoạt động đó.</p><button class="primary no-print" id="printReport">In / Lưu PDF</button></div>'}
   function backupHtml(){return '<div class="card form-card"><h2>☁️ Đồng bộ giữa các thiết bị</h2><p class="muted">Dữ liệu được mã hóa đường truyền và lưu trong Cloudflare D1 của ứng dụng. Dùng cùng một khóa đồng bộ trên Safari và biểu tượng màn hình chính.</p><div class="field"><label>Khóa đồng bộ riêng (giữ bí mật)</label><input id="syncKeyInput" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Tạo khóa mới hoặc dán khóa đã có" value="'+esc(localStorage.getItem('babycare_v2_sync_key')||'')+'"></div><div class="row"><button class="secondary" id="makeSyncKey" type="button">Tạo khóa mới</button><button class="secondary" id="saveSyncKey" type="button">Lưu khóa</button></div><div class="row"><button class="secondary" id="pullSync" type="button">Tải dữ liệu từ Cloud</button><button class="primary" id="pushSync" type="button">Lưu dữ liệu lên Cloud</button></div><p id="syncStatus" class="muted" role="status">Chưa kiểm tra đồng bộ.</p><p class="muted">Lần đầu: tạo khóa → lưu khóa → lưu dữ liệu lên Cloud. Không chia sẻ khóa dài này; dùng mã ghép nối bên dưới để thêm thiết bị.</p><hr><h3>🔗 Kết nối thiết bị bằng mã 6 số</h3><button class="primary" id="createPairCode" type="button">Tạo mã kết nối 5 phút</button><p id="pairCodeDisplay" class="muted" role="status"></p><div class="field"><label>Nhập mã 6 số từ thiết bị chính</label><input id="pairCodeInput" inputmode="numeric" maxlength="6" pattern="[0-9]{6}" placeholder="000000"></div><button class="secondary" id="joinPairCode" type="button">Kết nối thiết bị này</button><p id="pairStatus" class="muted" role="status">Mỗi mã chỉ dùng một lần, hết hạn sau 5 phút. Có thể tạo mã mới để ghép nối tối đa 10 thiết bị.</p></div><div class="card form-card"><h2>Xuất bản sao dự phòng</h2><p class="muted">Tệp sao lưu bao gồm dữ liệu và khóa đồng bộ để chuyển sang thiết bị khác. Giữ tệp ở nơi an toàn.</p><button class="primary" id="exportData">Tải bản sao JSON</button><h2>Khôi phục dữ liệu</h2><input id="importData" type="file" accept="application/json"><p class="muted">Khôi phục sẽ thay thế dữ liệu BabyCare hiện có trên thiết bị này. Hãy xuất bản sao trước khi nhập.</p></div>'}
-  const SYNC_KEY='babycare_v2_sync_key',SYNC_REV='babycare_v2_sync_revision';
+  const SYNC_KEY='babycare_v2_sync_key',SYNC_REV='babycare_v2_sync_revision',SYNC_DIRTY='babycare_v2_sync_dirty',SYNC_CONFLICT='babycare_v2_sync_conflict';
   function exportData(){let backup={...data,_babycareSyncKey:localStorage.getItem(SYNC_KEY)||''};let blob=new Blob([JSON.stringify(backup,null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='BabyCare-backup-'+dateNow()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
   async function createPairCode(){
     const key=currentSyncKey();if(!key)return;
@@ -124,17 +124,21 @@
   function currentSyncKey(){const input=$('#syncKeyInput');const key=(input?.value||localStorage.getItem(SYNC_KEY)||'').trim();if(key.length<32){syncMessage('Khóa đồng bộ phải có ít nhất 32 ký tự.');return ''}localStorage.setItem(SYNC_KEY,key);return key}
   function makeSyncKey(){const bytes=new Uint8Array(32);crypto.getRandomValues(bytes);const key=Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join('');$('#syncKeyInput').value=key;localStorage.setItem(SYNC_KEY,key);localStorage.removeItem(SYNC_REV);syncMessage('Đã tạo khóa mới. Hãy lưu khóa ở nơi an toàn và chỉ dùng cho thiết bị của gia đình.')}
   function saveSyncKey(){const key=currentSyncKey();if(key)syncMessage('Đã lưu khóa trên thiết bị này. Nếu là khóa mới, hãy bấm “Lưu dữ liệu lên Cloud”.')}
-  async function pullCloud(){const key=currentSyncKey();if(!key)return;const b=$('#pullSync');if(b)b.disabled=true;syncMessage('Đang kiểm tra dữ liệu trên Cloud…');try{const r=await fetch('/api/sync',{headers:{Authorization:'Bearer '+key},cache:'no-store'});const j=await r.json();if(!r.ok)throw Error(j.error||'Không tải được dữ liệu');if(!j.found){localStorage.removeItem(SYNC_REV);syncMessage('Cloud chưa có dữ liệu. Trên thiết bị chứa hồ sơ đúng, hãy chọn “Lưu dữ liệu lên Cloud”.');return}if(!confirm('Tìm thấy dữ liệu Cloud cập nhật '+new Date(j.updatedAt).toLocaleString('vi-VN')+'. Tải xuống và thay thế dữ liệu trên thiết bị này?'))return;const remote=await decryptSyncData(j.encrypted,key);if(!remote||typeof remote!=='object'||!remote.baby)throw Error('Không giải mã được dữ liệu. Hãy kiểm tra khóa đồng bộ.');localStorage.setItem('babycare_v2_data',JSON.stringify(remote));localStorage.setItem(SYNC_REV,j.updatedAt);syncMessage('Đã tải dữ liệu Cloud. Đang làm mới ứng dụng…');location.reload()}catch(e){syncMessage('Đồng bộ thất bại: '+e.message+'. Kiểm tra cấu hình D1/DB trên Cloudflare.')}finally{if(b)b.disabled=false}}
-  async function pushCloud(silent=false){const key=currentSyncKey();if(!key)return;const b=$('#pushSync');if(b)b.disabled=true;if(!silent)syncMessage('Đang lưu dữ liệu lên Cloud…');try{const encrypted=await encryptSyncData(data,key);const payload=JSON.stringify(encrypted);if(payload.length>700000)throw Error('Dữ liệu vượt giới hạn 700 KB. Hãy giảm ảnh/video trong album hoặc chỉ sao lưu JSON cục bộ.');const r=await fetch('/api/sync',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+key},body:JSON.stringify({encrypted,expectedUpdatedAt:localStorage.getItem(SYNC_REV)||null})});const j=await r.json();if(r.status===409){if(!silent)syncMessage('Cloud đã được cập nhật từ thiết bị khác. Hãy bấm “Tải dữ liệu từ Cloud” trước; không có dữ liệu nào bị ghi đè.');return false}if(!r.ok)throw Error(j.error||'Không lưu được dữ liệu');localStorage.setItem(SYNC_REV,j.updatedAt);if(!silent)syncMessage('Đã đồng bộ lên Cloud lúc '+new Date(j.updatedAt).toLocaleTimeString('vi-VN')+'.');return true}catch(e){if(!silent)syncMessage('Đồng bộ thất bại: '+e.message);return false}finally{if(b)b.disabled=false}}
+  async function pullCloud(){const key=currentSyncKey();if(!key)return;const b=$('#pullSync');if(b)b.disabled=true;syncMessage('Đang kiểm tra dữ liệu trên Cloud…');try{const r=await fetch('/api/sync',{headers:{Authorization:'Bearer '+key},cache:'no-store'});const j=await r.json();if(!r.ok)throw Error(j.error||'Không tải được dữ liệu');if(!j.found){localStorage.removeItem(SYNC_REV);syncMessage('Cloud chưa có dữ liệu. Trên thiết bị chứa hồ sơ đúng, hãy chọn “Lưu dữ liệu lên Cloud”.');return}if(syncDirty){syncMessage('Thiết bị này còn thay đổi chưa đồng bộ. Hãy xuất bản sao JSON trước; thao tác tải Cloud sẽ thay thế dữ liệu cục bộ.');return}if(!confirm('Tìm thấy dữ liệu Cloud cập nhật '+new Date(j.updatedAt).toLocaleString('vi-VN')+'. Tải xuống sẽ thay thế dữ liệu trên thiết bị này. Bạn đã sao lưu chưa?'))return;const remote=await decryptSyncData(j.encrypted,key);if(!remote||typeof remote!=='object'||!remote.baby)throw Error('Không giải mã được dữ liệu. Hãy kiểm tra khóa đồng bộ.');localStorage.setItem('babycare_v2_data',JSON.stringify(remote));localStorage.setItem(SYNC_REV,j.updatedAt);setSyncDirty(false);setSyncConflict(false);syncMessage('Đã tải dữ liệu Cloud. Đang làm mới ứng dụng…');location.reload()}catch(e){syncMessage('Đồng bộ thất bại: '+e.message+'. Kiểm tra cấu hình D1/DB trên Cloudflare.')}finally{if(b)b.disabled=false}}
+  async function pushCloud(silent=false){const key=currentSyncKey();if(!key)return;const b=$('#pushSync');if(b)b.disabled=true;if(!silent)syncMessage('Đang lưu dữ liệu lên Cloud…');try{const encrypted=await encryptSyncData(data,key);const payload=JSON.stringify(encrypted);if(payload.length>700000)throw Error('Dữ liệu vượt giới hạn 700 KB. Hãy giảm ảnh/video trong album hoặc chỉ sao lưu JSON cục bộ.');const r=await fetch('/api/sync',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+key},body:JSON.stringify({encrypted,expectedUpdatedAt:localStorage.getItem(SYNC_REV)||null})});const j=await r.json();if(r.status===409){reportSyncConflict('Phát hiện chỉnh sửa trên thiết bị khác. Bản Cloud và bản trên máy này đều được giữ nguyên; không có dữ liệu nào bị ghi đè. Hãy sao lưu dữ liệu trên cả hai thiết bị trước khi hợp nhất.');return false}if(!r.ok)throw Error(j.error||'Không lưu được dữ liệu');localStorage.setItem(SYNC_REV,j.updatedAt);setSyncConflict(false);if(!silent)syncMessage('Đã đồng bộ lên Cloud lúc '+new Date(j.updatedAt).toLocaleTimeString('vi-VN')+'.');return true}catch(e){if(!silent)syncMessage('Đồng bộ thất bại: '+e.message);return false}finally{if(b)b.disabled=false}}
   function hexKeyBytes(key){if(!/^[a-f0-9]{64}$/i.test(key))throw Error('Khóa đồng bộ không hợp lệ.');const out=new Uint8Array(32);for(let i=0;i<32;i++)out[i]=parseInt(key.slice(i*2,i*2+2),16);return out}
   function toB64(bytes){let bin='';for(let i=0;i<bytes.length;i+=0x8000)bin+=String.fromCharCode(...bytes.subarray(i,i+0x8000));return btoa(bin)}
   function fromB64(value){const bin=atob(value);const out=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)out[i]=bin.charCodeAt(i);return out}
   async function encryptSyncData(value,key){const cryptoKey=await crypto.subtle.importKey('raw',hexKeyBytes(key),{name:'AES-GCM'},false,['encrypt']);const iv=crypto.getRandomValues(new Uint8Array(12));const plain=new TextEncoder().encode(JSON.stringify(value));const encrypted=await crypto.subtle.encrypt({name:'AES-GCM',iv},cryptoKey,plain);return {iv:toB64(iv),ciphertext:toB64(new Uint8Array(encrypted)),algorithm:'AES-GCM'}}
   async function decryptSyncData(envelope,key){if(!envelope||envelope.algorithm!=='AES-GCM')throw Error('Dữ liệu Cloud không đúng định dạng mã hóa.');const cryptoKey=await crypto.subtle.importKey('raw',hexKeyBytes(key),{name:'AES-GCM'},false,['decrypt']);const plain=await crypto.subtle.decrypt({name:'AES-GCM',iv:fromB64(envelope.iv)},cryptoKey,fromB64(envelope.ciphertext));return JSON.parse(new TextDecoder().decode(plain))}
-  // Đồng bộ tự động: đánh dấu thay đổi, đẩy lên Cloud mỗi 10 phút.
-  // Khi mở lại app / quay lại tab, kiểm tra Cloud và nhận bản mới nếu thiết bị chưa có thay đổi chưa đồng bộ.
-  let syncTimer=null,syncBusy=false,syncDirty=false,lastAutoPull=0;
-  const AUTO_SYNC_MS=10*60*1000;
+  // Đồng bộ tự động: đẩy thay đổi sau 2 giây; kiểm tra Cloud mỗi 7 giây.
+  // Cờ dirty/conflict được lưu bền vững để tải lại trang không làm mất thay đổi chưa đồng bộ.
+  let syncTimer=null,syncBusy=false;
+  let syncDirty=localStorage.getItem(SYNC_DIRTY)==='1';
+  let syncConflict=localStorage.getItem(SYNC_CONFLICT)==='1';
+  let syncGeneration=0,lastAutoPull=0,lastConflictNotice=0;
+  const AUTO_PUSH_DELAY=2000;
+  const AUTO_PULL_INTERVAL=7000;
   function hasLocalBabyData(){
     return !!(data.baby && Object.values(data.baby).some(v=>String(v||'').trim()) ||
       (data.entries||[]).length || (data.vaccines||[]).length ||
@@ -142,11 +146,31 @@
       (data.health||[]).length || (data.medicines||[]).length ||
       (data.memories||[]).length || (data.reminders||[]).length);
   }
+  function setSyncDirty(value){
+    syncDirty=!!value;
+    if(syncDirty)localStorage.setItem(SYNC_DIRTY,'1');
+    else localStorage.removeItem(SYNC_DIRTY);
+  }
+  function setSyncConflict(value){
+    syncConflict=!!value;
+    if(syncConflict)localStorage.setItem(SYNC_CONFLICT,'1');
+    else localStorage.removeItem(SYNC_CONFLICT);
+  }
+  function reportSyncConflict(message){
+    setSyncConflict(true);
+    const now=Date.now();
+    if(now-lastConflictNotice>30000){
+      lastConflictNotice=now;
+      if(typeof toast==='function')toast(message||'Có thay đổi từ thiết bị khác. BabyCare giữ nguyên dữ liệu ở cả hai phía, chưa tự ghi đè.');
+    }
+    const status=$('#syncStatus');
+    if(status)status.textContent=message||'Đang có xung đột đồng bộ. Dữ liệu trên thiết bị này vẫn được giữ nguyên; hãy sao lưu hai phía trước khi hợp nhất.';
+  }
   async function autoPullCloud(){
     const key=localStorage.getItem(SYNC_KEY);
     if(!key || syncBusy || !navigator.onLine) return;
     const now=Date.now();
-    if(now-lastAutoPull<15000) return;
+    if(now-lastAutoPull<AUTO_PULL_INTERVAL-500) return;
     lastAutoPull=now;
     syncBusy=true;
     try{
@@ -156,47 +180,55 @@
       if(!j.found) return;
       const currentRev=localStorage.getItem(SYNC_REV)||'';
       if(j.updatedAt===currentRev) return;
-      // Không tự ghi đè dữ liệu đang sửa trên thiết bị này.
-      if(syncDirty) return;
-      // Nếu thiết bị chưa từng đồng bộ và đã có hồ sơ cục bộ, hỏi trước khi thay thế.
+      // Nếu thiết bị này có thay đổi chưa đẩy lên, tuyệt đối không tự tải đè.
+      if(syncDirty){
+        reportSyncConflict('Cloud có dữ liệu mới trong khi thiết bị này cũng có thay đổi chưa đồng bộ. Không bên nào bị ghi đè; hãy sao lưu dữ liệu hai thiết bị để hợp nhất.');
+        return;
+      }
+      if(syncConflict){
+        reportSyncConflict('Đang tạm dừng đồng bộ do xung đột trước đó. Dữ liệu cục bộ vẫn được giữ nguyên.');
+        return;
+      }
+      // Thiết bị mới đã có dữ liệu riêng: hỏi trước khi nhận dữ liệu Cloud.
       if(!currentRev && hasLocalBabyData()){
-        const accept=confirm('Cloud có bản dữ liệu mới. Bạn có muốn tải về và thay thế dữ liệu hiện có trên thiết bị này không?');
+        const accept=confirm('Cloud có dữ liệu. Tải về sẽ thay thế dữ liệu đang có trên thiết bị này. Bạn đã sao lưu dữ liệu hiện tại chưa?');
         if(!accept) return;
       }
       const remote=await decryptSyncData(j.encrypted,key);
       if(!remote || typeof remote!=='object' || !remote.baby) throw Error('Dữ liệu Cloud không hợp lệ hoặc khóa đồng bộ không đúng.');
       localStorage.setItem('babycare_v2_data',JSON.stringify(remote));
       localStorage.setItem(SYNC_REV,j.updatedAt);
-      syncDirty=false;
+      setSyncDirty(false);
       location.reload();
     }catch(e){
       console.warn('BabyCare auto pull:',e);
     }finally{syncBusy=false}
   }
   async function autoPushCloud(){
-    if(syncBusy || !syncDirty || !localStorage.getItem(SYNC_KEY) || !navigator.onLine) return;
+    if(syncBusy || !syncDirty || syncConflict || !localStorage.getItem(SYNC_KEY) || !navigator.onLine) return;
     syncBusy=true;
+    const generationAtStart=syncGeneration;
     try{
       const ok=await pushCloud(true);
-      if(ok) syncDirty=false;
-      else if(typeof toast==='function') toast('Đồng bộ chưa hoàn tất. Mở Tiện ích → Sao lưu dữ liệu để kiểm tra.');
+      if(ok && generationAtStart===syncGeneration)setSyncDirty(false);
+      else if(!ok && typeof toast==='function')toast('Chưa đồng bộ được. Dữ liệu trên máy vẫn được giữ nguyên.');
     }finally{syncBusy=false}
   }
   window.babycareScheduleSync=()=>{
     if(!localStorage.getItem(SYNC_KEY)) return;
-    syncDirty=true;
+    syncGeneration++;
+    setSyncDirty(true);
+    if(syncConflict)return;
     if(syncTimer) clearTimeout(syncTimer);
-    syncTimer=setTimeout(autoPushCloud,AUTO_SYNC_MS);
+    syncTimer=setTimeout(autoPushCloud,AUTO_PUSH_DELAY);
   };
-  // Lưu định kỳ 10 phút kể từ khi mở ứng dụng.
-  setInterval(autoPushCloud,AUTO_SYNC_MS);
-  // Tự lấy dữ liệu mới nhất khi mở app, quay lại app hoặc quay lại tab.
+  // Đồng bộ ngay khi ứng dụng mở; kiểm tra thay đổi từ thiết bị khác mỗi 7 giây.
   window.addEventListener('pageshow',()=>autoPullCloud());
   window.addEventListener('focus',()=>autoPullCloud());
   document.addEventListener('visibilitychange',()=>{if(!document.hidden){autoPullCloud();checkReminders()}});
   window.addEventListener('online',()=>{autoPullCloud();autoPushCloud()});
-  // Chờ app khởi tạo xong rồi kiểm tra dữ liệu Cloud.
-  setTimeout(autoPullCloud,1200);
+  setTimeout(autoPullCloud,500);
+  setInterval(autoPullCloud,AUTO_PULL_INTERVAL);
   function importData(e){let file=e.target.files[0];if(!file)return;let r=new FileReader();r.onload=()=>{try{let d=JSON.parse(r.result);if(!d||typeof d!=='object'||!d.baby)throw Error();if(!confirm('Thay thế dữ liệu BabyCare hiện tại bằng bản sao này?'))return;const syncKey=String(d._babycareSyncKey||'');delete d._babycareSyncKey;localStorage.setItem('babycare_v2_data',JSON.stringify(d));if(syncKey.length>=32)localStorage.setItem('babycare_v2_sync_key',syncKey);localStorage.removeItem('babycare_v2_sync_revision');location.reload()}catch(_){toast('Tệp sao lưu không hợp lệ.')}};r.readAsText(file)}
   function removeItem(type,id){let map={health:'health',medicine:'medicines',water:'water',memory:'memories',family:'family',reminders:'reminders'}[type];if(!map)return;data[map]=data[map].filter(x=>String(x.id)!==String(id));save();section(type)}
   $('#view').addEventListener('click',e=>{if(e.target.id==='enableNotifications')enableNotifications()});
