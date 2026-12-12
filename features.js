@@ -1,6 +1,8 @@
 /* BabyCare AI – bộ tính năng mở rộng */
 (()=>{
   const $=s=>document.querySelector(s);
+  const APP_VERSION='3.8.0';
+  const APP_BUILD_DATE='12/12/2026';
   const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const dateNow=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
   const ensure=()=>{
@@ -21,13 +23,32 @@
   function render(){
     ensure();
     const due=data.reminders.filter(x=>!x.done&&x.date>=dateNow()).sort((a,b)=>a.date.localeCompare(b.date)).slice(0,4);
-    $('#view').innerHTML='<h1>✨ Trung tâm BabyCare</h1><p class="feature-intro">Theo dõi sức khỏe, phát triển và lưu giữ hành trình của bé.</p>'+
+    $('#view').innerHTML='<h1>✨ Trung tâm BabyCare</h1><p class="feature-intro">Theo dõi sức khỏe, phát triển và lưu giữ hành trình của bé.</p>'+versionCard()+
       '<div class="feature-grid">'+btn('health','Sức khỏe','❤️')+btn('medicine','Thuốc & vitamin','💊')+btn('water','Nước uống','💧')+btn('milestones','Phát triển','🧠')+btn('memory','Kỷ niệm','📸')+btn('family','Gia đình','👨‍👩‍👧')+btn('reminders','Nhắc nhở','🔔')+btn('report','Báo cáo tháng','📊')+btn('backup','Sao lưu dữ liệu','☁️')+'</div>'+
       '<section class="card form-card"><h2>🔔 Việc sắp tới</h2>'+(due.length?due.map(x=>'<div class="record"><div><b>'+esc(x.title)+'</b><small>'+esc(x.date)+' · '+esc(x.time||'')+'</small></div><button class="text-btn" data-done="'+x.id+'">Hoàn tất</button></div>').join(''):'<p class="muted">Chưa có nhắc nhở sắp tới.</p>')+'</section>'+
       '<section class="card form-card"><h2>🩺 Nhật ký sức khỏe gần đây</h2>'+recentHealth()+'</section>'+
       '<p class="muted feature-disclaimer">BabyCare lưu trữ dữ liệu trên thiết bị này. Hãy sao lưu định kỳ. Thông tin chỉ hỗ trợ theo dõi, không thay thế khám và tư vấn của nhân viên y tế.</p>';
+    $('#checkAppVersion')?.addEventListener('click',checkAppVersion);
     $('#view').querySelectorAll('[data-feature]').forEach(b=>b.onclick=()=>section(b.dataset.feature));
     $('#view').querySelectorAll('[data-done]').forEach(b=>b.onclick=()=>{let r=data.reminders.find(x=>String(x.id)===b.dataset.done);if(r)r.done=true;save();render()});
+  }
+  function versionCard(){return '<section class="card bc38-version"><div class="bc38-version-top"><div><span class="eyebrow">PHIÊN BẢN ỨNG DỤNG</span><h2>BabyCare AI <b>'+APP_VERSION+'</b></h2><small>Bản cài đặt · '+APP_BUILD_DATE+'</small></div><span class="bc38-version-icon">✨</span></div><div id="appVersionStatus" class="bc38-version-status">Đang dùng phiên bản '+APP_VERSION+'. Nhấn kiểm tra để so sánh với bản mới nhất trên máy chủ.</div><button type="button" class="primary bc38-check" id="checkAppVersion">🔄 Kiểm tra cập nhật</button><p class="muted">Nếu có bản mới: đóng ứng dụng, mở lại và tải lại trang. Trên iPhone, kéo xuống để làm mới Safari hoặc đóng/mở lại ứng dụng đã thêm vào màn hình chính.</p></section>'}
+  async function checkAppVersion(){
+    const status=$('#appVersionStatus'),button=$('#checkAppVersion');if(!status)return;
+    if(button){button.disabled=true;button.textContent='Đang kiểm tra...'}
+    status.textContent='Đang kết nối máy chủ để kiểm tra phiên bản mới nhất...';
+    try{
+      const response=await fetch('/version.json?check='+Date.now(),{cache:'no-store'});
+      if(!response.ok)throw Error('Máy chủ chưa trả về thông tin phiên bản.');
+      const latest=await response.json(),remote=String(latest.version||'').trim();
+      if(!remote)throw Error('Thông tin phiên bản không hợp lệ.');
+      if(remote===APP_VERSION){
+        status.innerHTML='✅ <b>Ứng dụng đã mới nhất</b> · Phiên bản '+esc(APP_VERSION)+(latest.buildDate?' · '+esc(latest.buildDate):'');
+      }else{
+        status.innerHTML='🆕 <b>Có phiên bản mới: '+esc(remote)+'</b><br>Thiết bị đang chạy '+esc(APP_VERSION)+'. Hãy đóng/mở lại ứng dụng và tải lại trang để nhận bản mới.';
+      }
+    }catch(error){status.textContent='Không kiểm tra được phiên bản: '+error.message+'. Hãy thử lại khi có Internet.'}
+    finally{if(button){button.disabled=false;button.textContent='🔄 Kiểm tra lại'}}
   }
   function recentHealth(){const a=[...data.health].reverse().slice(0,5);return a.length?a.map(x=>'<div class="record"><div><b>'+esc(x.kind)+'</b><small>'+esc(x.date)+' · '+esc(x.note||'')+'</small></div><span class="badge">'+esc(x.value||'Đã lưu')+'</span></div>').join(''):'<p class="muted">Chưa có bản ghi sức khỏe.</p>'}
   function section(type){
