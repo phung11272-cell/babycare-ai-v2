@@ -37,7 +37,7 @@ export async function onRequestPost({ request, env }) {
       await env.DB.prepare("INSERT INTO babycare_pair_attempts (ip, attempts, window_start) VALUES (?, 1, ?) ON CONFLICT(ip) DO UPDATE SET attempts = attempts + 1").bind(ip, new Date().toISOString()).run();
     } catch (error) { return json({ error: "Không ghi nhận được lượt thử ghép nối." }, 503); }
     const code = String(body.code || "");
-    if (!/^\\d{6}$/.test(code)) return json({ error: "Mã phải gồm 6 chữ số." }, 400);
+    if (!/^\d{6}$/.test(code)) return json({ error: "Mã phải gồm 6 chữ số." }, 400);
     const hash = await sha256(code);
     try {
       const row = await env.DB.prepare("SELECT code_hash, sync_key, expires_at, attempts FROM babycare_pairing WHERE code_hash = ?").bind(hash).first();
