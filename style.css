@@ -60,3 +60,7 @@
 
 /* BabyCare AI 3.7 — family report */
 .bc37-report{border:1px solid #e9e8f4;background:linear-gradient(150deg,#fff,#fbfaff)}.bc37-title h2{margin:7px 0}.bc37-title p{margin:5px 0}.bc37-title small{color:var(--muted)}.bc37-report h3{margin:18px 0 7px;font-size:15px}.bc37-report p,.bc37-report li{font-size:13px;line-height:1.6}.bc37-disclaimer{padding:12px;border-radius:12px;background:#fff5e8;color:#785a32}.bc37-buttons{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:15px}.bc37-buttons button{min-height:44px}@media(max-width:420px){.bc37-buttons{grid-template-columns:1fr}}
+
+
+/* BabyCare AI 3.8 — version status */
+.bc38-version{margin:14px 0;border:1px solid #e8e4f6;background:linear-gradient(140deg,#fff,#f7f5ff)}.bc38-version-top{display:flex;align-items:center;justify-content:space-between;gap:12px}.bc38-version h2{margin:6px 0;font-size:19px}.bc38-version h2 b{display:inline-block;padding:4px 9px;border-radius:9px;background:#eeeaff;color:#6658b8;font-size:14px}.bc38-version-top small{color:var(--muted);font-size:11px}.bc38-version-icon{font-size:32px}.bc38-version-status{margin:13px 0;padding:12px;border-radius:12px;background:#fff;color:#626b80;font-size:12px;line-height:1.6}.bc38-check{width:100%;min-height:44px}.bc38-version>p{font-size:10px;line-height:1.6;margin:10px 2px 0}
