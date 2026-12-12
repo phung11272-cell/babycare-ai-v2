@@ -2,7 +2,7 @@
 (()=>{
   const $=s=>document.querySelector(s);
   const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  const dateNow=()=>new Date().toISOString().slice(0,10);
+  const dateNow=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
   const ensure=()=>{
     data.health=data.health||[]; data.medicines=data.medicines||[]; data.milestones=data.milestones||[];
     data.memories=data.memories||[]; data.reminders=data.reminders||[]; data.family=data.family||[];
@@ -237,7 +237,7 @@
   checkReminders();
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkReminders()});
   // BabyCare AI 3.0 — bảng điều khiển sinh động, dùng dữ liệu hiện có, không thay đổi cấu trúc lưu trữ.
-  function bc3Date(d){return d.toISOString().slice(0,10)}
+  function bc3Date(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
   function bc3Daily(date){
     const a=(data.entries||[]).filter(x=>x.date===date);
     return {milk:a.filter(x=>x.type==='feeding').reduce((s,x)=>s+(+x.amount||0),0),
