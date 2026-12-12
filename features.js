@@ -108,7 +108,7 @@
   async function joinPairCode(){
     const code=($('#pairCodeInput')?.value||'').trim();
     const status=$('#pairStatus');const b=$('#joinPairCode');
-    if(!/^\\d{6}$/.test(code)){if(status)status.textContent='Vui lòng nhập đúng mã gồm 6 chữ số.';return}
+    if(!/^\d{6}$/.test(code)){if(status)status.textContent='Vui lòng nhập đúng mã gồm 6 chữ số.';return}
     if(!confirm('Kết nối thiết bị này với dữ liệu BabyCare của gia đình?'))return;
     if(b)b.disabled=true;if(status)status.textContent='Đang xác thực mã kết nối…';
     try{
