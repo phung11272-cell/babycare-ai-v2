@@ -155,7 +155,7 @@ function vaccineSchedule(){
  shift('combo2','combo1',1);shift('combo3','combo2',1);
  shift('opv2','opv1',1);shift('opv3','opv2',1);
  shift('rota2','rota1',1);shift('pcv2','pcv1',2);
- shift('je2','je1',0,7);shift('je3','je1',12,0);
+ shift('je2','je1',0,7);shift('je3','je2',12,0);
  return result;
 }
 
