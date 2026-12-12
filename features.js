@@ -1,7 +1,7 @@
 /* BabyCare AI – bộ tính năng mở rộng */
 (()=>{
   const $=s=>document.querySelector(s);
-  const APP_VERSION='4.0.0';
+  const APP_VERSION='4.1.0';
   const APP_BUILD_DATE='12/12/2026';
   const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const dateNow=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
@@ -24,7 +24,7 @@
     ensure();
     const due=data.reminders.filter(x=>!x.done&&x.date>=dateNow()).sort((a,b)=>a.date.localeCompare(b.date)).slice(0,4);
     $('#view').innerHTML='<h1>✨ Trung tâm BabyCare</h1><p class="feature-intro">Theo dõi sức khỏe, phát triển và lưu giữ hành trình của bé.</p>'+versionCard()+
-      '<div class="feature-grid">'+btn('health','Sức khỏe','❤️')+btn('medicine','Thuốc & vitamin','💊')+btn('water','Nước uống','💧')+btn('milestones','Phát triển','🧠')+btn('memory','Kỷ niệm','📸')+btn('family','Gia đình','👨‍👩‍👧')+btn('reminders','Nhắc nhở','🔔')+btn('report','Báo cáo tháng','📊')+btn('backup','Sao lưu dữ liệu','☁️')+'</div>'+
+      '<div class="feature-grid">'+btn('health','Sức khỏe','❤️')+btn('medicine','Thuốc & vitamin','💊')+btn('water','Nước uống','💧')+btn('milestones','Phát triển','🧠')+btn('leaps','Tuần khủng hoảng','🌦️')+btn('memory','Kỷ niệm','📸')+btn('family','Gia đình','👨‍👩‍👧')+btn('reminders','Nhắc nhở','🔔')+btn('report','Báo cáo tháng','📊')+btn('backup','Sao lưu dữ liệu','☁️')+'</div>'+
       '<section class="card form-card"><h2>🔔 Việc sắp tới</h2>'+(due.length?due.map(x=>'<div class="record"><div><b>'+esc(x.title)+'</b><small>'+esc(x.date)+' · '+esc(x.time||'')+'</small></div><button class="text-btn" data-done="'+x.id+'">Hoàn tất</button></div>').join(''):'<p class="muted">Chưa có nhắc nhở sắp tới.</p>')+'</section>'+
       '<section class="card form-card"><h2>🩺 Nhật ký sức khỏe gần đây</h2>'+recentHealth()+'</section>'+
       '<p class="muted feature-disclaimer">BabyCare lưu trữ dữ liệu trên thiết bị này. Hãy sao lưu định kỳ. Thông tin chỉ hỗ trợ theo dõi, không thay thế khám và tư vấn của nhân viên y tế.</p>';
@@ -52,12 +52,13 @@
   }
   function recentHealth(){const a=[...data.health].reverse().slice(0,5);return a.length?a.map(x=>'<div class="record"><div><b>'+esc(x.kind)+'</b><small>'+esc(x.date)+' · '+esc(x.note||'')+'</small></div><span class="badge">'+esc(x.value||'Đã lưu')+'</span></div>').join(''):'<p class="muted">Chưa có bản ghi sức khỏe.</p>'}
   function section(type){
-    const titles={health:'❤️ Sức khỏe',medicine:'💊 Thuốc & vitamin',water:'💧 Nước uống',milestones:'🧠 Phát triển',memory:'📸 Nhật ký trưởng thành',family:'👨‍👩‍👧 Gia đình',reminders:'🔔 Nhắc nhở',report:'📊 Báo cáo sức khỏe tháng',backup:'☁️ Sao lưu & chuyển dữ liệu'};
+    const titles={health:'❤️ Sức khỏe',medicine:'💊 Thuốc & vitamin',water:'💧 Nước uống',milestones:'🧠 Phát triển',leaps:'🌦️ Tuần khủng hoảng',memory:'📸 Nhật ký trưởng thành',family:'👨‍👩‍👧 Gia đình',reminders:'🔔 Nhắc nhở',report:'📊 Báo cáo sức khỏe tháng',backup:'☁️ Sao lưu & chuyển dữ liệu'};
     let html='<button class="text-btn" id="backFeatures">← Trung tâm tiện ích</button><h1>'+titles[type]+'</h1>';
     if(type==='health')html+=healthForm()+healthList();
     if(type==='medicine')html+=medicineForm()+medicineList();
     if(type==='water')html+=waterForm()+waterList();
     if(type==='milestones')html+=milestoneList();
+    if(type==='leaps')html+=leapWeeksHtml();
     if(type==='memory')html+=memoryForm()+memoryList();
     if(type==='family')html+=familyForm()+familyList();
     if(type==='reminders')html+=reminderForm()+reminderList();
@@ -103,6 +104,33 @@
     [36,'Nói câu dài hơn; chơi cùng trẻ khác; tự làm một số việc đơn giản.']
   ];
   function milestoneList(){let m=typeof ageMonths==='function'?ageMonths():0;return '<div class="card form-card"><h2>Cột mốc tham khảo theo tuổi</h2><p class="muted">Đây là danh sách quan sát, không phải bài kiểm tra hay công cụ chẩn đoán. Trẻ phát triển với tốc độ khác nhau. Nếu mất kỹ năng đã có hoặc bố mẹ lo lắng, hãy trao đổi với bác sĩ.</p>'+milestonesByAge.map(([age,desc],i)=>{let id='ms-'+age,done=data.milestones.some(x=>x.id===id);return '<label class="milestone-row"><input type="checkbox" data-milestone="'+id+'" '+(done?'checked':'')+'><span><b>'+age+' tháng</b><small>'+desc+'</small></span></label>'}).join('')+'<p class="muted">Đã đánh dấu '+data.milestones.length+' mốc.</p></div><div class="card form-card"><h2>Hoạt động gợi ý</h2><ul class="muted"><li>Đọc sách tranh, trò chuyện và hát cùng bé mỗi ngày.</li><li>Cho bé chơi trên sàn an toàn, có người lớn quan sát.</li><li>Chọn đồ chơi phù hợp tuổi, kích thước lớn, không có chi tiết dễ hóc.</li><li>Hạn chế màn hình; ưu tiên tương tác trực tiếp.</li></ul></div>'}
+  const leapStages=[
+    [5,'Thế giới của những cảm giác','Bé có thể nhạy hơn với âm thanh, ánh sáng và cảm giác; thích được ôm ấp, vỗ về.','Môi trường yên tĩnh, tiếp xúc gần phù hợp, trò chuyện nhẹ nhàng.'],
+    [8,'Thế giới của những khuôn mẫu','Bé có thể chú ý lặp lại chuyển động và âm thanh; bắt đầu khám phá tay chân.','Cho bé nhìn đồ vật tương phản, đồ chơi an toàn và thời gian nằm chơi có giám sát.'],
+    [12,'Thế giới của những chuyển động','Bé có thể quan sát chuyển động, thay đổi tư thế và phối hợp tay mắt nhiều hơn.','Đặt đồ chơi an toàn trong tầm với; luôn quan sát khi bé nằm chơi.'],
+    [19,'Thế giới của các sự kiện','Bé có thể quan tâm hơn đến chuỗi hành động, nguyên nhân – kết quả và trò chơi lặp lại.','Chơi ú òa, trò chơi đơn giản có lặp lại; phản hồi khi bé giao tiếp.'],
+    [26,'Thế giới của các mối quan hệ','Bé có thể chú ý khoảng cách, vị trí và quan hệ giữa đồ vật.','Cho bé khám phá đồ vật an toàn, gọi tên vị trí và chơi cùng người chăm sóc.'],
+    [37,'Thế giới của các phạm trù','Bé có thể bắt đầu nhận ra điểm giống và khác giữa đồ vật, hình dạng hoặc nhóm quen thuộc.','Gọi tên đồ vật, phân loại đơn giản qua trò chơi phù hợp tuổi.'],
+    [46,'Thế giới của các chuỗi','Bé có thể thích các bước quen thuộc trong sinh hoạt và hoạt động có trình tự.','Cho bé tham gia việc đơn giản, nói trước các bước trong sinh hoạt.'],
+    [55,'Thế giới của các chương trình','Bé có thể thử tự thực hiện các bước và muốn chủ động hơn.','Tạo cơ hội tự làm trong môi trường an toàn, hỗ trợ khi bé cần.'],
+    [64,'Thế giới của các nguyên tắc','Bé có thể hiểu quy tắc quen thuộc và bắt đầu thử giới hạn.','Duy trì nề nếp nhất quán, giải thích ngắn gọn và đặt giới hạn an toàn.'],
+    [75,'Thế giới của các hệ thống','Bé có thể nhận biết nhiều cách giải quyết và phản ứng khác nhau trong tình huống quen thuộc.','Khuyến khích lựa chọn đơn giản, chơi đóng vai và trò chuyện cùng bé.']
+  ];
+  function leapWeeksHtml(){
+    const base=data.baby?.dueDate||data.baby?.birth;
+    if(!base)return '<section class="card form-card"><h2>🌦️ Tuần khủng hoảng / Wonder Weeks</h2><p class="muted">Hãy nhập ngày dự sinh (ưu tiên) hoặc ngày sinh trong Hồ sơ để xem các mốc tham khảo.</p><button class="primary" onclick="showTab(\'profile\')">Cập nhật hồ sơ bé</button></section>';
+    const start=new Date(base+'T00:00:00'),now=new Date();now.setHours(0,0,0,0);
+    const ageDays=Math.floor((now-start)/86400000),ageWeeks=ageDays/7;
+    const fmt=d=>d.toLocaleDateString('vi-VN');
+    const cards=leapStages.map(([week,name,desc,tip])=>{
+      const date=new Date(start);date.setDate(date.getDate()+week*7);
+      const daysToWeek=Math.round(week*7-ageDays);
+      const active=ageWeeks>=week-1&&ageWeeks<=week+2;
+      const status=active?'Có thể đang quanh mốc':daysToWeek>0?'Còn khoảng '+daysToWeek+' ngày':'Mốc tham khảo đã qua';
+      return '<article class="card form-card"><div class="section-head"><div><span class="eyebrow">MỐC THAM KHẢO · TUẦN '+week+'</span><h2>'+name+'</h2></div><span class="badge">'+status+'</span></div><p>'+desc+'</p><p><b>Gợi ý đồng hành:</b> '+tip+'</p><small class="muted">Ngày ước tính: '+fmt(date)+'</small></article>';
+    }).join('');
+    return '<section class="card form-card"><span class="eyebrow">PHÁT TRIỂN THEO TUỔI</span><h2>🌦️ Các tuần khủng hoảng của bé</h2><div class="badge">Tuổi theo mốc: '+Math.max(0,ageWeeks).toFixed(1)+' tuần</div><p class="muted">Ưu tiên tính từ ngày dự sinh nếu có; nếu không, ứng dụng tạm tính từ ngày sinh. Các tuần 5, 8, 12, 19, 26, 37, 46, 55, 64 và 75 là mốc tham khảo phổ biến của Wonder Weeks, không phải quy luật y khoa đã được xác nhận chính xác cho mọi trẻ.</p><p class="muted">Thời điểm và biểu hiện mỗi bé khác nhau. Quấy khóc hoặc thay đổi giấc ngủ có thể do đói, mệt, mọc răng, bệnh hay thay đổi môi trường; không nên mặc định mọi biểu hiện đều do “tuần khủng hoảng”.</p></section>'+cards+'<section class="card form-card"><b>💗 Khi bé khó chịu</b><p class="muted">Kiểm tra nhu cầu cơ bản, giữ lịch sinh hoạt linh hoạt, ôm ấp và trấn an. Nếu bé sốt, bú kém rõ rệt, khó thở, li bì, có dấu hiệu mất nước hoặc bố mẹ thấy bất thường, hãy liên hệ nhân viên y tế.</p></section>';
+  }
   function memoryForm(){return '<form id="memoryForm" class="card form-card"><h2>Lưu khoảnh khắc</h2><div class="field"><label>Tiêu đề / cột mốc</label><input name="title" required placeholder="Lần đầu biết lẫy..."></div><div class="field"><label>Ngày</label><input name="date" type="date" value="'+dateNow()+'"></div><div class="field"><label>Ghi chú</label><textarea name="note" rows="2"></textarea></div><div class="field"><label>Ảnh hoặc video (lưu trong trình duyệt)</label><input name="file" type="file" accept="image/*,video/*"></div><button class="primary">Lưu kỷ niệm</button><p class="muted">Ảnh/video được lưu cục bộ trên thiết bị. Không xóa dữ liệu trình duyệt nếu chưa sao lưu; video lớn có thể không lưu được.</p></form>'}
   function memoryList(){return '<section class="card form-card"><h2>Album của bé</h2>'+(data.memories.length?[...data.memories].reverse().map(x=>'<div class="memory-item"><b>'+esc(x.title)+'</b><small>'+esc(x.date)+' · '+esc(x.note||'')+'</small>'+(x.url?(x.kind==='video'?'<video controls src="'+x.url+'"></video>':'<img src="'+x.url+'" alt="Kỷ niệm của bé">'):'')+'<button class="text-btn" data-delete="'+x.id+'">Xóa kỷ niệm</button></div>').join(''):'<p class="muted">Chưa có kỷ niệm.</p>')+'</section>'}
   function saveMemory(e){e.preventDefault();let f=new FormData(e.target),file=f.get('file');const add=url=>{data.memories.push({id:Date.now(),title:f.get('title'),date:f.get('date'),note:f.get('note'),url,kind:file&&file.type.startsWith('video')?'video':'image'});try{save();section('memory')}catch(err){toast('Không đủ dung lượng. Hãy dùng ảnh nhỏ hơn hoặc sao lưu/xóa bớt dữ liệu.')}};if(file&&file.size>0){if(file.size>3*1024*1024){toast('Chọn tệp tối đa 3 MB để tránh đầy bộ nhớ.');return}let r=new FileReader();r.onload=()=>add(r.result);r.readAsDataURL(file)}else add('')}
