@@ -143,7 +143,7 @@ function vaccineSchedule(){
  ['ipv2','Bại liệt tiêm (IPV) – mũi 2','9 tháng','9',0,0,''],
  ['je1','Viêm não Nhật Bản – mũi 1','12 tháng','12',0,0,'Lịch cụ thể tùy loại vắc xin đang sử dụng.'],
  ['je2','Viêm não Nhật Bản – mũi 2','Sau mũi 1 khoảng 1–2 tuần','12',14,0,'Ngày gợi ý tính từ mũi 1; điều chỉnh theo hướng dẫn của cơ sở tiêm.'],
- ['je3','Viêm não Nhật Bản – mũi 3','Khoảng 1 năm sau mũi 1','24',0,0,'Mốc gợi ý theo lịch tham khảo Jevax; sản phẩm khác có thể khác.'],
+ ['je3','Viêm não Nhật Bản – mũi 3','Khoảng 1 năm sau mũi 2','24',0,0,'Với lịch Jevax tham khảo, mũi 3 sau mũi 2 khoảng 1 năm; xác nhận theo đúng sản phẩm và cơ sở tiêm.'],
  ['dtp18','Bạch hầu – ho gà – uốn ván nhắc','18 tháng','18',0,0,'Mũi nhắc theo chương trình.'],
  ['mr18','Sởi – Rubella (MR)','18 tháng','18',0,0,'Đối chiếu mũi sởi trước đó và hướng dẫn địa phương.'],
  ['td7','Uốn ván – bạch hầu giảm liều (Td)','7 tuổi','84',0,0,'Mốc tham khảo; nhân viên y tế kiểm tra lịch đã tiêm.'],
