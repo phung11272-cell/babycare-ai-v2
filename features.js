@@ -1,7 +1,7 @@
 /* BabyCare AI – bộ tính năng mở rộng */
 (()=>{
   const $=s=>document.querySelector(s);
-  const APP_VERSION='3.8.0';
+  const APP_VERSION='3.9.0';
   const APP_BUILD_DATE='12/12/2026';
   const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const dateNow=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
@@ -190,7 +190,7 @@
   let syncConflict=localStorage.getItem(SYNC_CONFLICT)==='1';
   let syncGeneration=0,lastAutoPull=0,lastConflictNotice=0;
   const AUTO_PUSH_DELAY=2000;
-  const AUTO_PULL_INTERVAL=7000;
+  const AUTO_PULL_INTERVAL=3000;
   function hasLocalBabyData(){
     return !!(data.baby && Object.values(data.baby).some(v=>String(v||'').trim()) ||
       (data.entries||[]).length || (data.vaccines||[]).length ||
@@ -274,13 +274,13 @@
     if(syncTimer) clearTimeout(syncTimer);
     syncTimer=setTimeout(autoPushCloud,AUTO_PUSH_DELAY);
   };
-  // Đồng bộ ngay khi ứng dụng mở; kiểm tra thay đổi từ thiết bị khác mỗi 7 giây.
+  // Đồng bộ ngay khi ứng dụng mở; kiểm tra Cloud mỗi 3 giây khi trang đang hoạt động. iOS có thể tạm dừng timer khi app ở nền.
   window.addEventListener('pageshow',()=>autoPullCloud());
   window.addEventListener('focus',()=>autoPullCloud());
   document.addEventListener('visibilitychange',()=>{if(!document.hidden){autoPullCloud();checkReminders()}});
   window.addEventListener('online',()=>{autoPullCloud();autoPushCloud()});
   setTimeout(autoPullCloud,500);
-  setInterval(autoPullCloud,AUTO_PULL_INTERVAL);
+  setInterval(()=>{if(!document.hidden)autoPullCloud()},AUTO_PULL_INTERVAL);
   function importData(e){let file=e.target.files[0];if(!file)return;let r=new FileReader();r.onload=()=>{try{let d=JSON.parse(r.result);if(!d||typeof d!=='object'||!d.baby)throw Error();if(!confirm('Thay thế dữ liệu BabyCare hiện tại bằng bản sao này?'))return;const syncKey=String(d._babycareSyncKey||'');delete d._babycareSyncKey;localStorage.setItem('babycare_v2_data',JSON.stringify(d));if(syncKey.length>=32)localStorage.setItem('babycare_v2_sync_key',syncKey);localStorage.removeItem('babycare_v2_sync_revision');location.reload()}catch(_){toast('Tệp sao lưu không hợp lệ.')}};r.readAsText(file)}
   function removeItem(type,id){let map={health:'health',medicine:'medicines',water:'water',memory:'memories',family:'family',reminders:'reminders'}[type];if(!map)return;data[map]=data[map].filter(x=>String(x.id)!==String(id));save();section(type)}
   $('#view').addEventListener('click',e=>{if(e.target.id==='enableNotifications')enableNotifications()});
