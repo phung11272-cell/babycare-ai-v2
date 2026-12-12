@@ -214,9 +214,21 @@ function checkVaccineNotifications(){
 function ageMonths(){if(!data.baby.birth)return 0;let b=new Date(data.baby.birth),n=new Date();return Math.max(0,(n.getFullYear()-b.getFullYear())*12+n.getMonth()-b.getMonth())}
 document.querySelectorAll('.nav-item').forEach(b=>b.onclick=()=>showTab(b.dataset.tab));$('#profileBtn').onclick=()=>showTab('profile');$('#viewAll').onclick=()=>showTab('tracking');
 function buildBabycareAIContext(){
+ const cutoff=new Date();cutoff.setDate(cutoff.getDate()-29);const from=cutoff.getFullYear()+'-'+String(cutoff.getMonth()+1).padStart(2,'0')+'-'+String(cutoff.getDate()).padStart(2,'0');
+ const rows=(data.entries||[]).filter(x=>x.date>=from).sort((a,b)=>(a.date||'').localeCompare(b.date||''));
+ const byType=t=>rows.filter(x=>x.type===t),feed=byType('feeding'),sleep=byType('sleep'),meals=byType('meal'),growth=byType('growth');
+ const sum=a=>a.reduce((s,x)=>s+(Number(x.amount)||0),0),daily={};
+ rows.forEach(x=>{const d=daily[x.date]||(daily[x.date]={date:x.date,milkMl:0,sleepMinutes:0,mealCount:0,records:0});d.records++;if(x.type==='feeding')d.milkMl+=Number(x.amount)||0;if(x.type==='sleep')d.sleepMinutes+=Number(x.duration)||0;if(x.type==='meal')d.mealCount++});
+ return {profile:{name:data.baby?.name||'',birthDate:data.baby?.birth||'',sex:data.baby?.sex||'',notes:data.baby?.notes||''},period:{from,to:today,days:30},
+ totals:{feedingRecords:feed.length,milkMl:sum(feed),sleepRecords:sleep.length,sleepHours:Number((sleep.reduce((s,x)=>s+(Number(x.duration)||0),0)/60).toFixed(1)),mealRecords:meals.length,growthRecords:growth.length},
+ daily:Object.values(daily).slice(-30),recentEntries:rows.slice(-35).map(x=>({date:x.date,type:x.type,title:x.title||'',amount:x.amount??'',durationMinutes:x.duration??'',weightKg:x.weight??'',lengthCm:x.height??'',headCm:x.head??'',note:x.note||''})),
+ recentHealth:(data.health||[]).slice(-12),medicines:(data.medicines||[]).slice(-8),
+ vaccineRecords:Object.entries(data.vaccineRecords||{}).slice(0,40).map(([id,v])=>({id,actualDate:v.actualDate||'',nextDate:v.nextDate||'',product:v.product||'',note:v.note||''})),
+ upcomingReminders:(data.reminders||[]).filter(x=>!x.done&&x.date>=today).slice(0,12),
+ dataLimitations:'Chỉ phản ánh thông tin gia đình đã ghi. Ngày không có ghi nhận không đồng nghĩa bé không ăn, ngủ hoặc uống sữa.'};
+}
 let chatOpen=false;$('#chatFab').onclick=()=>{if(chatOpen){$('.chat-panel')?.remove();chatOpen=false;return}chatOpen=true;let p=document.createElement('div');p.className='chat-panel';p.innerHTML='<div class="chat-head"><b>💗 BabyCare AI</b><button class="icon-btn" id="chatClose">✕</button></div><div class="chat-log" id="chatLog"><div class="bubble ai">Xin chào! Mình có thể hỗ trợ bạn tìm hiểu về chăm sóc bé. Bạn muốn hỏi điều gì?</div></div><form class="chat-form" id="chatForm"><input id="chatInput" placeholder="Nhập câu hỏi..." required><button>Gửi</button></form>';document.body.append(p);$('#chatClose').onclick=()=>{p.remove();chatOpen=false};$('#chatForm').onsubmit=sendChat};
 async function sendChat(e){e.preventDefault();let input=$('#chatInput'),msg=input.value.trim();if(!msg)return;let log=$('#chatLog');log.insertAdjacentHTML('beforeend','<div class="bubble user">'+esc(msg)+'</div>');input.value='';let wait=document.createElement('div');wait.className='bubble ai';wait.textContent='BabyCare AI đang phân tích nhật ký…';log.append(wait);log.scrollTop=log.scrollHeight;try{let r=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:msg,history:data.chat.slice(-8),context:buildBabycareAIContext()})});let j=await r.json();if(!r.ok)throw Error(j.error||'Không kết nối được AI');wait.textContent=j.reply;data.chat.push({role:'user',text:msg},{role:'assistant',text:j.reply});data.chat=data.chat.slice(-40);save()}catch(err){wait.textContent='Chưa kết nối được AI: '+err.message+'\\nKiểm tra Workers AI binding tên AI trong Cloudflare Pages hoặc GEMINI_API_KEY.'}log.scrollTop=log.scrollHeight}
-window.babycareAskAI=prompt=>{if(!chatOpen)$('#chatFab').click();setTimeout(()=>{const i=$('#chatInput');if(i){i.value=prompt;i.focus();$('#chatForm').requestSubmit()}},120)};
 window.babycareAIContext=buildBabycareAIContext;
 window.babycareAskAI=prompt=>{if(!chatOpen)$('#chatFab').click();setTimeout(()=>{const i=$('#chatInput');if(i){i.value=prompt;i.focus();$('#chatForm').requestSubmit()}},120)};
 if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}));refresh();checkVaccineNotifications();
