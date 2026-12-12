@@ -1,4 +1,4 @@
-const $=s=>document.querySelector(s), today=new Date().toISOString().slice(0,10);
+const $=s=>document.querySelector(s), today=(()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')})();
 const KEY='babycare_v2_data';
 let data=JSON.parse(localStorage.getItem(KEY)||'null')||{baby:{},entries:[],vaccines:[],chat:[]};
 const save=()=>{localStorage.setItem(KEY,JSON.stringify(data));if(typeof window.babycareScheduleSync==='function')window.babycareScheduleSync();};
