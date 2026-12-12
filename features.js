@@ -161,14 +161,24 @@
     const code=($('#pairCodeInput')?.value||'').trim();
     const status=$('#pairStatus');const b=$('#joinPairCode');
     if(!/^\d{6}$/.test(code)){if(status)status.textContent='Vui lòng nhập đúng mã gồm 6 chữ số.';return}
-    if(!confirm('Kết nối thiết bị này với dữ liệu BabyCare của gia đình?'))return;
+    if(!confirm('Kết nối thiết bị này với dữ liệu BabyCare của gia đình? Nếu Cloud đã có hồ sơ, dữ liệu hiện tại trên thiết bị này sẽ được thay bằng dữ liệu gia đình. Hãy sao lưu trước nếu cần.'))return;
     if(b)b.disabled=true;if(status)status.textContent='Đang xác thực mã kết nối…';
     try{
-      const r=await fetch('/api/pair',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'redeem',code})});
-      const j=await r.json();if(!r.ok)throw Error(j.error||'Mã không hợp lệ hoặc đã hết hạn');
-      localStorage.setItem(SYNC_KEY,j.key);localStorage.removeItem(SYNC_REV);
-      if(status)status.textContent='Đã ghép nối. Đang tải dữ liệu gia đình…';
-      await pullCloud();
+      const pairResponse=await fetch('/api/pair',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'redeem',code})});
+      const pair=await pairResponse.json();if(!pairResponse.ok)throw Error(pair.error||'Mã không hợp lệ hoặc đã hết hạn');
+      const key=pair.key;localStorage.setItem(SYNC_KEY,key);
+      const keyInput=$('#syncKeyInput');if(keyInput)keyInput.value=key;
+      if(status)status.textContent='Đã xác thực mã. Đang tải bản dữ liệu chung…';
+      const cloudResponse=await fetch('/api/sync',{headers:{Authorization:'Bearer '+key},cache:'no-store'});
+      const cloud=await cloudResponse.json();if(!cloudResponse.ok)throw Error(cloud.error||'Không đọc được dữ liệu Cloud');
+      if(!cloud.found){localStorage.removeItem(SYNC_REV);if(status)status.textContent='Đã ghép khóa thành công, nhưng Cloud chưa có dữ liệu. Hãy mở thiết bị chính và lưu dữ liệu lên Cloud trước.';return}
+      const remote=await decryptSyncData(cloud.encrypted,key);
+      if(!remote||typeof remote!=='object'||!remote.baby)throw Error('Dữ liệu Cloud không hợp lệ.');
+      localStorage.setItem('babycare_v2_data',JSON.stringify(remote));
+      localStorage.setItem(SYNC_REV,cloud.updatedAt);
+      localStorage.removeItem(SYNC_DIRTY);localStorage.removeItem(SYNC_CONFLICT);
+      if(status)status.textContent='Đã ghép nối và tải đúng dữ liệu gia đình. Đang làm mới…';
+      location.reload();
     }catch(e){if(status)status.textContent='Không kết nối được: '+e.message}
     finally{if(b)b.disabled=false}
   }
