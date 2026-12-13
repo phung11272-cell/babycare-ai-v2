@@ -114,3 +114,10 @@
 .vb-disclaimer{font-size:9px;line-height:1.5;color:var(--muted);margin:10px 0}
 .vb-sources{display:flex;flex-wrap:wrap;gap:6px}
 .vb-sources a{font-size:9px;padding:6px 8px;border-radius:8px;background:#f4f3f8;color:#655bb0;text-decoration:none}
+
+/* BabyCare AI 4.4 — compact vaccine schedule and flexible sleep logging */
+.vax-schedule-fold>summary,.vax-suggestion-fold>summary{display:flex;align-items:center;justify-content:space-between;gap:10px;cursor:pointer;list-style:none;padding:2px 0;font-weight:800;color:var(--ink)}
+.vax-schedule-fold>summary::-webkit-details-marker,.vax-suggestion-fold>summary::-webkit-details-marker{display:none}
+.vax-schedule-fold>summary span,.vax-suggestion-fold>summary span{font-size:14px}
+.vax-schedule-fold>summary small,.vax-suggestion-fold>summary small{font-size:10px;font-weight:500;color:var(--muted);text-align:right}
+.vax-schedule-list{padding-top:12px}.vax-schedule-list .vax-card{margin:9px 0}.vax-suggestion-fold{margin-top:12px}.vax-suggestion-fold[open]>summary{margin-bottom:10px}
