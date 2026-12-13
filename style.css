@@ -64,3 +64,25 @@
 
 /* BabyCare AI 3.8 — version status */
 .bc38-version{margin:14px 0;border:1px solid #e8e4f6;background:linear-gradient(140deg,#fff,#f7f5ff)}.bc38-version-top{display:flex;align-items:center;justify-content:space-between;gap:12px}.bc38-version h2{margin:6px 0;font-size:19px}.bc38-version h2 b{display:inline-block;padding:4px 9px;border-radius:9px;background:#eeeaff;color:#6658b8;font-size:14px}.bc38-version-top small{color:var(--muted);font-size:11px}.bc38-version-icon{font-size:32px}.bc38-version-status{margin:13px 0;padding:12px;border-radius:12px;background:#fff;color:#626b80;font-size:12px;line-height:1.6}.bc38-check{width:100%;min-height:44px}.bc38-version>p{font-size:10px;line-height:1.6;margin:10px 2px 0}
+
+/* BabyCare AI 4.2 — vaccine guide and quick overdue entry */
+.vg-guide,.vg-ai{margin:14px 0;border:1px solid #ebe7f5;background:linear-gradient(145deg,#fff,#fbfaff)}
+.vg-item{border-top:1px solid #eeeaf5;padding:11px 0}
+.vg-item summary{display:flex;justify-content:space-between;align-items:center;gap:12px;cursor:pointer;list-style:none}
+.vg-item summary::-webkit-details-marker{display:none}
+.vg-item summary b,.vg-item summary small{display:block}
+.vg-item summary b{font-size:13px;color:var(--ink)}
+.vg-item summary small{font-size:10px;color:var(--muted);margin-top:4px}
+.vg-detail{padding:10px 2px 3px;font-size:12px;line-height:1.6;color:var(--ink)}
+.vg-detail p{margin:8px 0}
+.vg-procon{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}
+.vg-procon>div{padding:10px;border-radius:11px;background:#f6f5fc}
+.vg-procon>div:first-child{background:#eff9f3}
+.vg-procon b{font-size:11px}
+.vg-procon p{font-size:10px;color:var(--muted);margin:5px 0 0}
+.vg-detail button{width:100%;font-size:11px}
+.vg-ai select{width:100%;padding:11px;border:1px solid #e6e5ef;border-radius:11px;background:#fff;color:inherit;font:inherit}
+.vg-ai .primary{width:100%;margin-top:6px}
+.vg-warning{padding:11px;border-radius:11px;background:#fff5e8;color:#76552c;font-size:10px;line-height:1.6;margin-bottom:0}
+.vg-quick-edit{display:block;width:100%;margin:8px 0;padding:10px;border:1px solid #f0d9a8;border-radius:10px;background:#fff8e9;color:#8b6220;font-size:11px;font-weight:700;text-align:left}
+@media(max-width:390px){.vg-procon{grid-template-columns:1fr}}
