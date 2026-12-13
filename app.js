@@ -225,7 +225,7 @@ function buildBabycareAIContext(){
  totals:{feedingRecords:feed.length,milkMl:sum(feed),sleepRecords:sleep.length,sleepHours:Number((sleep.reduce((s,x)=>s+(Number(x.duration)||0),0)/60).toFixed(1)),mealRecords:meals.length,growthRecords:growth.length},
  daily:Object.values(daily).slice(-30),recentEntries:rows.slice(-35).map(x=>({date:x.date,type:x.type,title:x.title||'',amount:x.amount??'',durationMinutes:x.duration??'',weightKg:x.weight??'',lengthCm:x.height??'',headCm:x.head??'',note:x.note||''})),
  waterRecords:(data.water||[]).slice(-20),recentHealth:(data.health||[]).slice(-12),medicines:(data.medicines||[]).slice(-8),
- vaccineRecords:Object.entries(data.vaccineRecords||{}).slice(0,40).map(([id,v])=>({id,actualDate:v.actualDate||'',nextDate:v.nextDate||'',product:v.product||'',note:v.note||''})),
+ vaccineSchedule:[...vaccineSchedule(),...(data.customVaccines||[])].map(v=>({id:v.id,name:v.name,age:v.age||'',dueDate:v.dueDate||'',kind:v.kind||''})),\n vaccineRecords:Object.entries(data.vaccineRecords||{}).slice(0,50).map(([id,v])=>({id,actualDate:v.actualDate||'',nextDate:v.nextDate||'',product:v.product||'',lot:v.lot||'',facility:v.facility||'',note:v.note||''})),
  upcomingReminders:(data.reminders||[]).filter(x=>!x.done&&x.date>=today).slice(0,12),
  dataLimitations:'Chỉ phản ánh thông tin gia đình đã ghi. Ngày không có ghi nhận không đồng nghĩa bé không ăn, ngủ hoặc uống sữa.'};
 }
