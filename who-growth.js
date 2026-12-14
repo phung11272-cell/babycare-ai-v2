@@ -16,3 +16,55 @@ window.WHO_GROWTH={
  girls:[[0,1,33.8787,.03496],[1,1,36.5463,.0321],[2,1,38.2521,.03168],[3,1,39.5328,.0314],[4,1,40.5817,.03119],[5,1,41.459,.03102],[6,1,42.1995,.03087],[7,1,42.829,.03075],[8,1,43.3671,.03063],[9,1,43.83,.03053],[10,1,44.2319,.03044],[11,1,44.5844,.03035],[12,1,44.8965,.03027],[13,1,45.1752,.03019],[14,1,45.4265,.03012],[15,1,45.6551,.03006],[16,1,45.865,.02999],[17,1,46.0598,.02993],[18,1,46.2424,.02987],[19,1,46.4152,.02982],[20,1,46.5801,.02977],[21,1,46.7384,.02972],[22,1,46.8913,.02967],[23,1,47.0391,.02962],[24,1,47.1822,.02957]]
  }
 };
+
+/* BabyCare AI 4.9 – WHO 2006 growth interpretation and charts.
+   Uses the LMS reference arrays above; values are screening aids, not diagnoses. */
+(function(){
+  const escW=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const zCuts=[-1.8808,-1.0364,0,1.0364,1.8808];
+  function ageMonths(date,birth){return (new Date(date+'T12:00:00')-new Date(birth+'T12:00:00'))/(86400000*30.4375)}
+  function lmsAt(metric,sex,months){
+    const group=window.WHO_GROWTH?.[metric]?.[sex];if(!group||months<0||months>24)return null;
+    const lo=Math.floor(months),hi=Math.min(24,Math.ceil(months)),a=group[lo],b=group[hi],t=months-lo;
+    return a.map((v,i)=>v+(b[i]-v)*t);
+  }
+  function zScore(value,lms){
+    if(!(value>0)||!lms)return null;const [L,M,S]=lms;
+    const z=Math.abs(L)<1e-8?Math.log(value/M)/S:(Math.pow(value/M,L)-1)/(L*S);
+    return Number.isFinite(z)?z:null;
+  }
+  function cdf(z){
+    const sign=z<0?-1:1,x=Math.abs(z)/Math.sqrt(2),t=1/(1+0.3275911*x);
+    const erf=1-(((((1.061405429*t-1.453152027)*t)+1.421413741)*t-0.284496736)*t+0.254829592)*t*Math.exp(-x*x);
+    return 0.5*(1+sign*erf);
+  }
+  function pct(z){return Math.max(0.1,Math.min(99.9,cdf(z)*100))}
+  function status(z){if(z===null)return 'Chưa đủ dữ liệu';if(z < -3||z>3)return 'Ngoài khoảng ±3 SD – cần được nhân viên y tế đánh giá';if(z < -2)return 'Thấp hơn −2 SD – nên trao đổi với nhân viên y tế';if(z>2)return 'Cao hơn +2 SD – nên trao đổi với nhân viên y tế';return 'Trong khoảng ±2 SD';}
+  function chart(metric,label,unit,rows,sex){
+    const points=rows.filter(x=>x[metric]!==''&&x[metric]!=null).map(x=>({m:ageMonths(x.date,data.baby.birth),v:Number(x[metric]),date:x.date})).filter(p=>p.m>=0&&p.m<=24&&p.v>0);
+    if(!points.length)return '<div class="bc49-empty">Chưa có số đo '+label.toLowerCase()+' hợp lệ trong giai đoạn 0–24 tháng.</div>';
+    const all=Array.from({length:25},(_,i)=>lmsAt(metric,sex,i)).filter(Boolean);
+    const vals=points.map(p=>p.v).concat(all.flatMap(l=>zCuts.map(z=>l[1]*Math.pow(1+l[0]*l[2]*z,1/l[0]))));
+    let ymin=Math.min(...vals)*.88,ymax=Math.max(...vals)*1.08;if(!Number.isFinite(ymin)||!Number.isFinite(ymax)||ymax<=ymin)return '';
+    const W=640,H=220,L=42,R=12,T=12,B=30,X=m=>L+m/24*(W-L-R),Y=v=>T+(ymax-v)/(ymax-ymin)*(H-T-B);
+    const colors=['#9aa1b2','#b6a3d9','#ec91b0','#b6a3d9','#9aa1b2'];
+    let lines=zCuts.map((z,i)=>{let d=Array.from({length:25},(_,m)=>{const a=lmsAt(metric,sex,m);const v=a[1]*Math.pow(1+a[0]*a[2]*z,1/a[0]);return (m?'L':'M')+X(m).toFixed(1)+','+Y(v).toFixed(1)}).join(' ');return '<path d="'+d+'" fill="none" stroke="'+colors[i]+'" stroke-width="'+(i===2?2:1.2)+'" stroke-dasharray="'+(i===2?'':'4 4')+'"/>'}).join('');
+    let dots=points.map(p=>'<circle cx="'+X(p.m).toFixed(1)+'" cy="'+Y(p.v).toFixed(1)+'" r="4.5" fill="#e8759e"><title>'+escW(p.date)+': '+p.v+' '+unit+'</title></circle>').join('');
+    let axes='<path d="M'+L+','+T+' V'+(H-B)+' H'+(W-R)+'" fill="none" stroke="#cfd3df"/>'+[0,6,12,18,24].map(m=>'<text x="'+X(m)+'" y="'+(H-9)+'" text-anchor="middle" font-size="10" fill="#7f879b">'+m+'</text>').join('')+'<text x="'+(W/2)+'" y="'+(H-1)+'" text-anchor="middle" font-size="9" fill="#7f879b">Tuổi (tháng)</text>';
+    return '<div class="bc49-chart-wrap"><b>'+label+'</b><svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Biểu đồ '+label+' theo chuẩn WHO">'+axes+lines+dots+'</svg><div class="bc49-legend"><span>— P50</span><span>┄ P15 / P85</span><span>· P3 / P97</span><span>● Số đo bé</span></div></div>';
+  }
+  window.renderWhoGrowth=function(){
+    const host=document.getElementById('whoGrowthDashboard');if(!host)return;
+    const baby=data.baby||{},sex=baby.sex==='Bé gái'?'girls':baby.sex==='Bé trai'?'boys':'';
+    if(!baby.birth||!sex){host.innerHTML='<div class="card form-card"><h2>📈 Biểu đồ tăng trưởng WHO</h2><p class="muted">Cập nhật ngày sinh và giới tính trong Hồ sơ để xem biểu đồ theo chuẩn WHO.</p></div>';return}
+    const rows=(data.entries||[]).filter(x=>x.type==='growth'&&x.date).sort((a,b)=>a.date.localeCompare(b.date));
+    const metrics=[['weight','Cân nặng theo tuổi','kg'],['length','Chiều dài theo tuổi','cm'],['head','Vòng đầu theo tuổi','cm']];
+    const recent=rows.map(x=>{const m=ageMonths(x.date,baby.birth),lms=lmsAt('weight',sex,m),z=zScore(Number(x.weight),lms);return {x,m,z}}).filter(o=>o.m>=0&&o.m<=24&&o.z!==null);
+    const latest=recent[recent.length-1];
+    const result=latest?'<div class="bc49-result"><small>ĐÁNH GIÁ THAM KHẢO – LẦN ĐO MỚI NHẤT</small><b>'+escW(latest.x.date)+' · '+Number(latest.x.weight).toFixed(2)+' kg</b><span>Z-score '+latest.z.toFixed(2)+' · bách phân vị khoảng '+pct(latest.z).toFixed(1)+'</span><p>'+status(latest.z)+'</p></div>':'<div class="bc49-empty">Nhập số đo cân nặng và ngày đo để tính Z-score tham khảo.</div>';
+    host.innerHTML='<section class="card form-card bc49-panel"><h2>📈 Biểu đồ tăng trưởng WHO (0–24 tháng)</h2><p class="muted">Tham chiếu WHO Child Growth Standards 2006. Bé: '+escW(baby.sex)+' · Ngày sinh: '+escW(baby.birth)+'.</p>'+result+
+    metrics.map(([key,label,unit])=>chart(key,label,unit,rows,sex)).join('')+
+    '<div class="bc49-table"><b>Lịch sử số đo</b>'+(rows.length?rows.slice().reverse().map(x=>'<div><span>'+escW(x.date)+'</span><span>'+(x.weight?escW(x.weight)+' kg':'—')+'</span><span>'+(x.height?escW(x.height)+' cm':'—')+'</span><span>'+(x.head?escW(x.head)+' cm':'—')+'</span></div>').join(''):'<p class="muted">Chưa có số đo.</p>')+'</div>'+
+    '<p class="bc49-disclaimer">Biểu đồ là công cụ theo dõi sàng lọc, không chẩn đoán. Một điểm đo đơn lẻ không kết luận tình trạng dinh dưỡng; cần xem xu hướng nhiều lần đo, tuổi thai khi sinh, cách đo và đánh giá của nhân viên y tế. Chuẩn chiều dài nằm phù hợp trẻ dưới 2 tuổi. Trẻ sinh non cần được đánh giá tuổi hiệu chỉnh theo hướng dẫn chuyên môn.</p></section>';
+  };
+})();
