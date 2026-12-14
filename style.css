@@ -171,3 +171,15 @@
 
 /* BabyCare AI 4.9 WHO growth charts */
 .bc49-panel{border:1px solid #f0eaf3}.bc49-chart-wrap{margin:18px 0;padding:12px;border:1px solid #edf0f6;border-radius:16px}.bc49-chart-wrap>b{font-size:13px}.bc49-chart-wrap svg{display:block;width:100%;height:auto;margin-top:8px}.bc49-legend{display:flex;flex-wrap:wrap;gap:10px;font-size:9px;color:var(--muted)}.bc49-result{display:grid;gap:5px;padding:13px;border-radius:15px;background:#fff2f6;margin:12px 0}.bc49-result small{font-size:9px;color:#9c7182;font-weight:800}.bc49-result b{font-size:15px}.bc49-result span,.bc49-result p{font-size:11px;margin:0}.bc49-empty{padding:14px;background:#f8f8fc;border-radius:12px;font-size:11px;color:var(--muted)}.bc49-table{margin-top:16px}.bc49-table>div{display:grid;grid-template-columns:1.1fr repeat(3,1fr);gap:6px;padding:9px 2px;border-bottom:1px solid var(--line);font-size:10px}.bc49-disclaimer{font-size:10px;line-height:1.6;color:var(--muted);margin-top:15px}
+
+/* BabyCare AI 5.0 — AI Care Center */
+.bc50-hero{background:linear-gradient(145deg,#fff,#f6f5ff 58%,#fff4f8);border-color:#ebeafa}
+.bc50-hero h2{font-size:19px;margin:7px 0}
+.bc50-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:14px 0}
+.bc50-grid>div{min-width:0;padding:12px;border:1px solid #efeff8;background:#fff;border-radius:14px}
+.bc50-grid small,.bc50-grid b{display:block;font-size:9px;color:#9299aa}
+.bc50-grid b{font-size:15px;color:#303a54;margin-top:5px;overflow-wrap:anywhere}
+.bc50-note{font-size:10px;line-height:1.6;color:#8b92a4;background:#fff;border-radius:12px;padding:11px}
+.bc50-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.bc50-actions .secondary{margin:0;min-height:54px}
+@media(min-width:600px){.bc50-grid{grid-template-columns:repeat(3,1fr)}.bc50-actions{grid-template-columns:repeat(3,1fr)}}
