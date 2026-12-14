@@ -121,3 +121,39 @@
 .vax-schedule-fold>summary span,.vax-suggestion-fold>summary span{font-size:14px}
 .vax-schedule-fold>summary small,.vax-suggestion-fold>summary small{font-size:10px;font-weight:500;color:var(--muted);text-align:right}
 .vax-schedule-list{padding-top:12px}.vax-schedule-list .vax-card{margin:9px 0}.vax-suggestion-fold{margin-top:12px}.vax-suggestion-fold[open]>summary{margin-bottom:10px}
+
+
+/* BabyCare AI 4.5 — smart daily dashboard */
+.bc45-welcome{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:3px 2px 14px}
+.bc45-kicker{font-size:8px;font-weight:800;letter-spacing:1px;color:#9693d7}
+.bc45-welcome h2{font-size:17px;margin:7px 0 5px}
+.bc45-welcome p{font-size:10px;color:#858da1;margin:0;text-transform:capitalize}
+.bc45-avatar{position:relative;flex:none;width:65px;height:65px;border-radius:22px;background:linear-gradient(145deg,#ffe8f0,#e9eaff);display:grid;place-items:center;font-size:34px}
+.bc45-avatar i{position:absolute;right:-4px;bottom:-4px;font-style:normal;background:white;border-radius:50%;padding:3px;font-size:14px}
+.bc45-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.bc45-grid>div{min-width:0;padding:11px;border:1px solid #f0eff8;background:#fff;border-radius:14px}
+.bc45-grid span{display:block;font-size:19px}
+.bc45-grid small{display:block;color:#969cad;font-size:8px;margin:5px 0}
+.bc45-grid b{display:block;font-size:14px;color:#343d56;overflow-wrap:anywhere}
+.bc45-grid em{display:block;font-style:normal;color:#9ba1b1;font-size:8px;line-height:1.45;margin-top:4px}
+.bc45-vaccine{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px;padding:12px;background:#fff7fa;border:1px solid #f9e7ef;border-radius:14px}
+.bc45-vaccine div{min-width:0}
+.bc45-vaccine span,.bc45-vaccine b,.bc45-vaccine small{display:block}
+.bc45-vaccine span{font-size:8px;color:#d17e9d;font-weight:800;letter-spacing:.4px}
+.bc45-vaccine b{font-size:11px;margin:5px 0;overflow-wrap:anywhere}
+.bc45-vaccine small{font-size:9px;color:#9299a9}
+.bc45-vaccine button{flex:none;border:0;background:#fff;color:#8586d8;border-radius:10px;padding:9px;font:600 9px inherit}
+.bc45-chart-head{display:flex;justify-content:space-between;align-items:center;margin:14px 1px 8px;gap:6px}
+.bc45-chart-head b{font-size:11px}.bc45-chart-head small{font-size:8px;color:#999fb0}
+.bc45-chart{display:flex;gap:5px;overflow-x:auto;padding:4px 1px}
+.bc45-day{flex:1;min-width:0;text-align:center}
+.bc45-bars{height:62px;background:#f0eff7;border-radius:9px;display:flex;align-items:end;justify-content:center;gap:3px;padding:5px 3px}
+.bc45-bars i{display:block;width:7px;min-height:0;border-radius:6px 6px 2px 2px;background:linear-gradient(180deg,#f4a8c1,#e88cac)}
+.bc45-bars i+i{background:linear-gradient(180deg,#aaaaf2,#8586d8)}
+.bc45-day b{display:block;font-size:8px;margin-top:5px;color:#6f778d}
+.bc45-day small{display:block;font-size:7px;color:#a0a6b5;margin-top:2px}
+.bc45-legend{display:flex;justify-content:center;gap:14px;margin:7px 0;color:#969bad;font-size:8px}
+.bc45-note{font-size:9px;line-height:1.5;color:#9299a9;margin:10px 1px}
+.bc45-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-top:10px}
+.bc45-actions button{border:1px solid #eeedf7;background:#fff;border-radius:12px;padding:11px 5px;font:600 9px inherit;color:#7779bd}
+@media(min-width:600px){.bc45-bars{height:78px}.bc45-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
