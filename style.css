@@ -194,3 +194,6 @@
 .bc51-watch-item.warning b{color:#a65b4d}
 .bc51-watch-empty{padding:14px;border-radius:13px;background:#f6fbf8;color:#557d68;font-size:11px;line-height:1.6}
 .bc51-watch-item .text-btn{margin-top:5px}
+
+/* BabyCare AI 5.2 — quick diary and optional voice dictation */
+.bc52-quick{border:1px solid #e8e7f8;background:linear-gradient(145deg,#fff,#f8f7ff)}.bc52-quick h2{margin:7px 0}.bc52-quick textarea{width:100%;box-sizing:border-box;border:1px solid #e5e7f0;border-radius:13px;padding:12px;font:inherit;resize:vertical;background:#fff}.bc52-quick-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}.bc52-quick-actions button{margin:0;min-height:42px}.bc52-preview{margin-top:13px;padding:13px;border:1px solid #e9e8f5;border-radius:15px;background:#fff}.bc52-preview>b{display:block;margin-bottom:10px;color:#7779bd}.bc52-preview .field{margin:8px 0}.bc52-preview input,.bc52-preview select,.bc52-preview textarea{width:100%;box-sizing:border-box}.bc52-saved{margin-top:12px;padding:12px;border-radius:12px;background:#effaf3;color:#36754e;font-size:12px}.bc52-quick>small{display:block;font-size:10px;line-height:1.5;color:var(--muted)}
