@@ -165,3 +165,6 @@
 
 /* BabyCare 4.7 health diary */
 #healthForm .muted{font-size:11px;line-height:1.55;color:var(--muted)}#healthForm textarea{min-height:64px;resize:vertical}
+
+/* BabyCare AI 4.8 – health report */
+.bc48-temp-list{display:grid;gap:8px;margin:10px 0}.bc48-temp-list>div{display:grid;grid-template-columns:1fr auto;gap:3px 10px;padding:10px 12px;border:1px solid #edf0f6;border-radius:13px;background:#fff8fb}.bc48-temp-list span,.bc48-temp-list small{font-size:11px;color:var(--muted)}.bc48-temp-list b{font-size:16px;color:#d66b8e}.bc48-temp-list small{grid-column:1/-1}
