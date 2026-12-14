@@ -157,3 +157,8 @@
 .bc45-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-top:10px}
 .bc45-actions button{border:1px solid #eeedf7;background:#fff;border-radius:12px;padding:11px 5px;font:600 9px inherit;color:#7779bd}
 @media(min-width:600px){.bc45-bars{height:78px}.bc45-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+
+/* BabyCare AI 4.6 — controls for correcting and deleting diary records */
+.record{gap:7px}
+.delete-entry-btn{flex:none;border:1px solid #f4dfe5;background:#fff8fa;color:#c46b83;border-radius:9px;min-width:34px;min-height:32px;padding:5px;font-size:14px;cursor:pointer}
+.delete-entry-btn:active{transform:scale(.96);background:#ffeef2}
