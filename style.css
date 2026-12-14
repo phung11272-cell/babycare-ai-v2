@@ -183,3 +183,14 @@
 .bc50-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .bc50-actions .secondary{margin:0;min-height:54px}
 @media(min-width:600px){.bc50-grid{grid-template-columns:repeat(3,1fr)}.bc50-actions{grid-template-columns:repeat(3,1fr)}}
+
+/* BabyCare AI 5.1 — proactive diary review */
+.bc51-watch{border:1px solid #eceaf5}
+.bc51-watch h2{margin:7px 0}
+.bc51-watch-item{padding:12px;margin:9px 0;border:1px solid #e9edf5;border-radius:13px;background:#fbfcff}
+.bc51-watch-item b{display:block;font-size:12px;color:#414b62}
+.bc51-watch-item small,.bc51-watch-item p{display:block;font-size:10px;line-height:1.55;color:#81899b;margin:6px 0}
+.bc51-watch-item.warning{background:#fff8f6;border-color:#f3ded7}
+.bc51-watch-item.warning b{color:#a65b4d}
+.bc51-watch-empty{padding:14px;border-radius:13px;background:#f6fbf8;color:#557d68;font-size:11px;line-height:1.6}
+.bc51-watch-item .text-btn{margin-top:5px}
