@@ -1,7 +1,7 @@
 /* BabyCare AI – bộ tính năng mở rộng */
 (()=>{
   const $=s=>document.querySelector(s);
-  const APP_VERSION='4.8.0';
+  const APP_VERSION='5.0.0';
   const APP_BUILD_DATE='14/12/2026';
   const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const dateNow=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
@@ -24,7 +24,7 @@
     ensure();
     const due=data.reminders.filter(x=>!x.done&&x.date>=dateNow()).sort((a,b)=>a.date.localeCompare(b.date)).slice(0,4);
     $('#view').innerHTML='<h1>✨ Trung tâm BabyCare</h1><p class="feature-intro">Theo dõi sức khỏe, phát triển và lưu giữ hành trình của bé.</p>'+versionCard()+
-      '<div class="feature-grid">'+btn('health','Sức khỏe','❤️')+btn('medicine','Thuốc & vitamin','💊')+btn('water','Nước uống','💧')+btn('milestones','Phát triển','🧠')+btn('leaps','Tuần khủng hoảng','🌦️')+btn('memory','Kỷ niệm','📸')+btn('family','Gia đình','👨‍👩‍👧')+btn('reminders','Nhắc nhở','🔔')+btn('report','Báo cáo tháng','📊')+btn('backup','Sao lưu dữ liệu','☁️')+'</div>'+
+      '<div class="feature-grid">'+btn('health','Sức khỏe','❤️')+btn('medicine','Thuốc & vitamin','💊')+btn('water','Nước uống','💧')+btn('milestones','Phát triển','🧠')+btn('leaps','Tuần khủng hoảng','🌦️')+btn('memory','Kỷ niệm','📸')+btn('family','Gia đình','👨‍👩‍👧')+btn('reminders','Nhắc nhở','🔔')+btn('ai','AI Care Center','🧠')+btn('report','Báo cáo tháng','📊')+btn('backup','Sao lưu dữ liệu','☁️')+'</div>'+
       '<section class="card form-card"><h2>🔔 Việc sắp tới</h2>'+(due.length?due.map(x=>'<div class="record"><div><b>'+esc(x.title)+'</b><small>'+esc(x.date)+' · '+esc(x.time||'')+'</small></div><button class="text-btn" data-done="'+x.id+'">Hoàn tất</button></div>').join(''):'<p class="muted">Chưa có nhắc nhở sắp tới.</p>')+'</section>'+
       '<section class="card form-card"><h2>🩺 Nhật ký sức khỏe gần đây</h2>'+recentHealth()+'</section>'+
       '<p class="muted feature-disclaimer">BabyCare lưu trữ dữ liệu trên thiết bị này. Hãy sao lưu định kỳ. Thông tin chỉ hỗ trợ theo dõi, không thay thế khám và tư vấn của nhân viên y tế.</p>';
@@ -52,7 +52,7 @@
   }
   function recentHealth(){const a=[...data.health].reverse().slice(0,5);return a.length?a.map(x=>'<div class="record"><div><b>'+esc(x.kind)+'</b><small>'+esc(x.date)+' · '+esc(x.note||'')+'</small></div><span class="badge">'+esc(x.value||'Đã lưu')+'</span></div>').join(''):'<p class="muted">Chưa có bản ghi sức khỏe.</p>'}
   function section(type){
-    const titles={health:'❤️ Sức khỏe',medicine:'💊 Thuốc & vitamin',water:'💧 Nước uống',milestones:'🧠 Phát triển',leaps:'🌦️ Tuần khủng hoảng',memory:'📸 Nhật ký trưởng thành',family:'👨‍👩‍👧 Gia đình',reminders:'🔔 Nhắc nhở',report:'📊 Báo cáo sức khỏe tháng',backup:'☁️ Sao lưu & chuyển dữ liệu'};
+    const titles={health:'❤️ Sức khỏe',medicine:'💊 Thuốc & vitamin',water:'💧 Nước uống',milestones:'🧠 Phát triển',leaps:'🌦️ Tuần khủng hoảng',memory:'📸 Nhật ký trưởng thành',family:'👨‍👩‍👧 Gia đình',reminders:'🔔 Nhắc nhở',report:'📊 Báo cáo sức khỏe tháng',backup:'☁️ Sao lưu & chuyển dữ liệu',ai:'🧠 AI Care Center'};
     let html='<button class="text-btn" id="backFeatures">← Trung tâm tiện ích</button><h1>'+titles[type]+'</h1>';
     if(type==='health')html+=healthForm()+healthList();
     if(type==='medicine')html+=medicineForm()+medicineList();
@@ -63,6 +63,7 @@
     if(type==='family')html+=familyForm()+familyList();
     if(type==='reminders')html+=reminderForm()+reminderList();
     if(type==='report')html+=reportHtml();
+    if(type==='ai')html+=aiCareCenterHtml();
     if(type==='backup')html+=backupHtml();
     $('#view').innerHTML=html;$('#backFeatures').onclick=render;
     $('#healthForm')?.addEventListener('submit',saveHealth);
@@ -72,6 +73,8 @@
     $('#familyForm')?.addEventListener('submit',saveFamily);
     $('#reminderForm')?.addEventListener('submit',saveReminder);
     $('#printReport')?.addEventListener('click',()=>window.print());
+    $('#view').querySelectorAll('[data-care-prompt]').forEach(b=>b.onclick=()=>window.babycareAskAI?.(b.dataset.carePrompt));
+    $('#careOpenChat')?.addEventListener('click',()=>document.querySelector('#chatFab')?.click());
     $('#exportReportCsv')?.addEventListener('click',exportReportCsv);
     $('#exportData')?.addEventListener('click',exportData);
     $('#makeSyncKey')?.addEventListener('click',makeSyncKey);
@@ -83,6 +86,24 @@
     $('#importData')?.addEventListener('change',importData);
     $('#view').querySelectorAll('[data-delete]').forEach(b=>b.onclick=()=>removeItem(type,b.dataset.delete));
     $('#view').querySelectorAll('[data-milestone]').forEach(b=>b.onchange=()=>{let id=b.dataset.milestone;if(b.checked){if(!data.milestones.some(x=>x.id===id))data.milestones.push({id,done:true,date:dateNow()})}else data.milestones=data.milestones.filter(x=>x.id!==id);save();});
+  }
+  function aiCareCenterHtml(){
+    const now=dateNow(),todayRows=(data.entries||[]).filter(x=>x.date===now);
+    const range=(n)=>{const d=new Date();d.setDate(d.getDate()-n+1);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+    const since7=range(7),since30=range(30),rows=data.entries||[];
+    const recent=rows.filter(x=>x.date>=since7&&x.date<=now),month=rows.filter(x=>x.date>=since30&&x.date<=now);
+    const sum=(a,fn)=>a.reduce((s,x)=>s+(Number(fn(x))||0),0);
+    const milk7=sum(recent.filter(x=>x.type==='feeding'),x=>x.amount),sleep7=sum(recent.filter(x=>x.type==='sleep'),x=>x.duration)/60;
+    const meals7=recent.filter(x=>x.type==='meal').length,days7=new Set(recent.map(x=>x.date)).size;
+    const health=(data.health||[]).filter(x=>x.date>=since30).length,growth=month.filter(x=>x.type==='growth').length;
+    const prompts=[
+      ['🌞 Phân tích hôm nay','Phân tích nhật ký hôm nay từ todaySummary trong dữ liệu. Nêu rõ số liệu đã ghi về sữa, số lần bú, giấc ngủ, ăn dặm, nước/chất lỏng và sức khỏe nếu có. Chỉ ra dữ liệu chưa ghi; không suy diễn ngày trống, không tự đặt mục tiêu y khoa hoặc chẩn đoán.'],
+      ['📅 Tổng kết 7 ngày','Tổng kết 7 ngày gần nhất dựa trên daily và recentEntries. So sánh theo ngày có ghi nhận, lượng sữa, giấc ngủ, số bữa ăn, nước nếu có; nêu xu hướng và giới hạn dữ liệu.'],
+      ['📊 Báo cáo 30 ngày','Lập báo cáo 30 ngày gần nhất: sữa, ngủ, ăn dặm, tăng trưởng, sức khỏe, thuốc và tiêm chủng nếu có dữ liệu. Chỉ ra thay đổi có bằng chứng, các khoảng thiếu dữ liệu và câu hỏi nên chuẩn bị khi khám.'],
+      ['💗 Điều cần lưu ý','Rà soát nhật ký sức khỏe, thuốc và các ghi nhận gần đây. Nêu điều gia đình nên theo dõi hoặc trao đổi với bác sĩ; không chẩn đoán, không đề xuất tự đổi liều thuốc.'],
+      ['🍼 Gợi ý ghi nhật ký','Dựa vào dữ liệu hiện có, đề xuất những thông tin gia đình nên ghi thêm để báo cáo chăm sóc bé đầy đủ hơn. Không xem ngày không có ghi nhận là ngày bé không được chăm sóc.']
+    ];
+    return '<section class="card form-card bc50-hero"><span class="eyebrow">BABYCARE AI · 5.0</span><h2>🧠 Trung tâm phân tích chăm sóc bé</h2><p class="muted">Tổng hợp nhật ký đã lưu để gia đình xem nhanh và đặt câu hỏi cho AI. AI chỉ phân tích dữ liệu được ghi nhận, không thay thế bác sĩ.</p><div class="bc50-grid"><div><small>Sữa đã ghi · 7 ngày</small><b>'+Math.round(milk7).toLocaleString('vi-VN')+' ml</b></div><div><small>Ngủ đã ghi · 7 ngày</small><b>'+sleep7.toFixed(1)+' giờ</b></div><div><small>Bữa ăn · 7 ngày</small><b>'+meals7+' lượt</b></div><div><small>Ngày có nhật ký · 7 ngày</small><b>'+days7+'/7 ngày</b></div><div><small>Ghi nhận sức khỏe · 30 ngày</small><b>'+health+' lượt</b></div><div><small>Lần đo tăng trưởng · 30 ngày</small><b>'+growth+' lượt</b></div></div><p class="bc50-note">Các số liệu là tổng ghi nhận trong ứng dụng, không phải đánh giá đủ/thiếu so với nhu cầu y khoa. Ngày trống không được tính là bé không ăn, không ngủ hoặc không được chăm sóc.</p></section><section class="card form-card"><h2>✨ Báo cáo thông minh</h2><p class="muted">Chọn một nội dung để BabyCare AI đọc nhật ký và phân tích.</p><div class="bc50-actions">'+prompts.map(([label,p])=>'<button type="button" class="secondary" data-care-prompt="'+esc(p)+'">'+label+'</button>').join('')+'</div></section><section class="card form-card"><h2>📌 Nhật ký hôm nay</h2><div class="bc50-grid"><div><small>Sữa</small><b>'+Math.round(sum(todayRows.filter(x=>x.type==='feeding'),x=>x.amount))+' ml</b></div><div><small>Lần bú</small><b>'+todayRows.filter(x=>x.type==='feeding').length+'</b></div><div><small>Giấc ngủ</small><b>'+todayRows.filter(x=>x.type==='sleep').length+'</b></div><div><small>Bữa ăn</small><b>'+todayRows.filter(x=>x.type==='meal').length+'</b></div></div><p class="muted">Mở chat AI để hỏi thêm về nhật ký, chăm sóc, dinh dưỡng hoặc chuẩn bị câu hỏi khi đi khám.</p><button type="button" class="primary" id="careOpenChat">💬 Trò chuyện với BabyCare AI</button></section>';
   }
   function healthForm(){return '<form id="healthForm" class="card form-card"><h2>🩺 Nhật ký sức khỏe của bé</h2><p class="muted">Ghi lại diễn biến để gia đình dễ theo dõi và cung cấp thông tin khi đi khám.</p><div class="field"><label>Loại ghi nhận</label><select name="kind"><option>Nhiệt độ</option><option>Triệu chứng</option><option>Khám bệnh</option><option>Kết quả xét nghiệm</option><option>Dị ứng / phản ứng</option><option>Ăn uống / bú</option><option>Đi ngoài / tiêu hóa</option><option>Khác</option></select></div><div class="row"><div class="field"><label>Giá trị / kết quả</label><input name="value" placeholder="Ví dụ: 37.5 °C, 8 kg..."></div><div class="field"><label>Ngày ghi nhận</label><input name="date" type="date" value="'+dateNow()+'"></div></div><div class="row"><div class="field"><label>Giờ ghi nhận</label><input name="time" type="time" value="'+new Date().toTimeString().slice(0,5)+'"></div><div class="field"><label>Mức độ (tự đánh giá)</label><select name="severity"><option value="">Chưa xác định</option><option>Nhẹ</option><option>Vừa</option><option>Nặng</option></select></div></div><div class="field"><label>Biểu hiện / triệu chứng</label><textarea name="symptoms" rows="2" placeholder="Ví dụ: ho, sổ mũi, phát ban, bú ít..."></textarea></div><div class="field"><label>Ghi chú / hướng dẫn của bác sĩ</label><textarea name="note" rows="3" placeholder="Thời điểm bắt đầu, diễn biến, đã đi khám hay chưa..."></textarea></div><button class="primary">Lưu nhật ký sức khỏe</button></form>'}
   function healthList(){return '<section class="card form-card"><h2>📚 Lịch sử sức khỏe</h2>'+(data.health.length?[...data.health].reverse().map(x=>'<div class="record"><div><b>'+esc(x.kind)+' · '+esc(x.value||'Đã ghi nhận')+'</b><small>'+esc(x.date)+' '+esc(x.time||'')+(x.severity?' · Mức độ: '+esc(x.severity):'')+(x.symptoms?' · '+esc(x.symptoms):'')+'<br>'+esc(x.note||'')+'</small></div><button class="text-btn" data-delete="'+x.id+'">Xóa</button></div>').join(''):'<p class="muted">Chưa có dữ liệu.</p>')+'</section><p class="muted">Nhật ký giúp lưu diễn biến, không tự kết luận bệnh hoặc thay thế tư vấn y tế. Nếu bé có biểu hiện nghiêm trọng hoặc bố mẹ lo lắng, hãy liên hệ cơ sở y tế.</p>'}
