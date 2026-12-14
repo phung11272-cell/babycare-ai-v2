@@ -125,7 +125,7 @@
         data.entries.push(x);
       }else if(type==='sleep'){
         const start=bc52LocalDateTime(date,time),endTime=$('#bc52EndTime')?.value||'',end=endTime?bc52LocalDateTime(date,endTime):'';
-        const a=new Date(start),b=end?new Date(end):null;if(b&&b<=a){toast('Giờ thức dậy phải sau giờ bắt đầu ngủ');return}
+        const a=new Date(start);let b=end?new Date(end):null;if(b&&b<=a)b.setDate(b.getDate()+1);
         const x={id:Date.now(),type:'sleep',title:'Giấc ngủ',date,time,start:a.toISOString(),note:detail};
         if(b){x.end=b.toISOString();x.duration=(b-a)/60000;x.value=Math.floor(x.duration/60)+' giờ '+Math.round(x.duration%60)+' phút'}else x.value='Đang ngủ · nhập giờ thức dậy sau';
         data.entries.push(x);
