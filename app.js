@@ -5,7 +5,19 @@ const save=()=>{localStorage.setItem(KEY,JSON.stringify(data));if(typeof window.
 const fmtDate=d=>new Date(d+'T00:00:00').toLocaleDateString('vi-VN');
 function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('show');setTimeout(()=>e.classList.remove('show'),2200)}
 function ageText(b){if(!b.birth)return 'Chưa có ngày sinh';let m=Math.max(0,(new Date().getFullYear()-new Date(b.birth+'T00:00:00').getFullYear())*12+new Date().getMonth()-new Date(b.birth+'T00:00:00').getMonth());return m<1?'Dưới 1 tháng':m+' tháng tuổi'}
-function refresh(){let e=data.entries.filter(x=>x.date===today);$('#today').textContent=fmtDate(today);$('#babySummary').textContent=data.baby.name?data.baby.name+' • '+ageText(data.baby):'Thêm hồ sơ bé để bắt đầu theo dõi.';$('#greeting').textContent=data.baby.name?'Chào '+data.baby.name+' yêu! 💗':'Chào bạn và bé yêu! 💗';$('#milkTotal').textContent=e.filter(x=>x.type==='feeding').reduce((s,x)=>s+(+x.amount||0),0)+' ml';$('#sleepTotal').textContent=(e.filter(x=>x.type==='sleep').reduce((s,x)=>s+(+x.duration||0),0)/60).toFixed(1)+' giờ';$('#mealTotal').textContent=e.filter(x=>x.type==='meal').length+' bữa';let list=[...data.entries].reverse().slice(0,5);$('#recentList').innerHTML=list.length?list.map(entryHTML).join(''):'Chưa có hoạt động. Hãy ghi nhận lần đầu nhé!';$('#reminderSummary').innerHTML=renderHomeReminders();renderAnalytics()}
+function refresh(){let e=data.entries.filter(x=>x.date===today);$('#today').textContent=fmtDate(today);$('#babySummary').textContent=data.baby.name?data.baby.name+' • '+ageText(data.baby):'Thêm hồ sơ bé để bắt đầu theo dõi.';$('#greeting').textContent=data.baby.name?'Chào '+data.baby.name+' yêu! 💗':'Chào bạn và bé yêu! 💗';$('#milkTotal').textContent=e.filter(x=>x.type==='feeding').reduce((s,x)=>s+(+x.amount||0),0)+' ml';$('#sleepTotal').textContent=(e.filter(x=>x.type==='sleep').reduce((s,x)=>s+(+x.duration||0),0)/60).toFixed(1)+' giờ';$('#mealTotal').textContent=e.filter(x=>x.type==='meal').length+' bữa';let list=[...data.entries].reverse().slice(0,5);$('#recentList').innerHTML=list.length?list.map(entryHTML).join(''):'Chưa có hoạt động. Hãy ghi nhận lần đầu nhé!';$('#reminderSummary').innerHTML=renderHomeReminders();renderMilkPrompt(e);renderAnalytics()}
+function renderMilkPrompt(todayRows){
+ const panel=$('#milkLogPrompt');if(!panel)return;
+ const feeds=(todayRows||[]).filter(x=>x.type==='feeding');
+ const total=feeds.reduce((s,x)=>s+(Number(x.amount)||0),0);
+ if(!feeds.length){
+  panel.innerHTML='<div class="milk-prompt-copy"><span class="milk-prompt-icon">🍼</span><div><b>Đừng quên ghi lượng sữa bé đã uống hôm nay</b><small>Chưa có lần uống sữa nào được ghi vào nhật ký hôm nay. Hãy thêm sau mỗi cữ bú để theo dõi tổng lượng sữa.</small></div></div><button type="button" class="milk-prompt-btn" onclick="openModal(\'feeding\')">＋ Thêm cữ sữa</button>';
+  panel.classList.add('needs-log');
+ }else{
+  panel.innerHTML='<div class="milk-prompt-copy"><span class="milk-prompt-icon">✅</span><div><b>Đã ghi '+Math.round(total).toLocaleString('vi-VN')+' ml sữa hôm nay</b><small>'+feeds.length+' lần uống đã được lưu. Nếu bé vừa uống thêm, hãy cập nhật nhật ký nhé.</small></div></div><button type="button" class="milk-prompt-btn secondary" onclick="openModal(\'feeding\')">＋ Ghi thêm sữa</button>';
+  panel.classList.remove('needs-log');
+ }
+}
 let analyticsRange=7;
 function localDay(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
 function renderAnalytics(){
