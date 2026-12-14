@@ -162,3 +162,6 @@
 .record{gap:7px}
 .delete-entry-btn{flex:none;border:1px solid #f4dfe5;background:#fff8fa;color:#c46b83;border-radius:9px;min-width:34px;min-height:32px;padding:5px;font-size:14px;cursor:pointer}
 .delete-entry-btn:active{transform:scale(.96);background:#ffeef2}
+
+/* BabyCare 4.7 health diary */
+#healthForm .muted{font-size:11px;line-height:1.55;color:var(--muted)}#healthForm textarea{min-height:64px;resize:vertical}
