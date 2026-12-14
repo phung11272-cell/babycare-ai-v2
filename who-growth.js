@@ -40,8 +40,9 @@ window.WHO_GROWTH={
   }
   function pct(z){return Math.max(0.1,Math.min(99.9,cdf(z)*100))}
   function status(z){if(z===null)return 'Chưa đủ dữ liệu';if(z < -3||z>3)return 'Ngoài khoảng ±3 SD – cần được nhân viên y tế đánh giá';if(z < -2)return 'Thấp hơn −2 SD – nên trao đổi với nhân viên y tế';if(z>2)return 'Cao hơn +2 SD – nên trao đổi với nhân viên y tế';return 'Trong khoảng ±2 SD';}
-  function chart(metric,label,unit,rows,sex){
-    const points=rows.filter(x=>x[metric]!==''&&x[metric]!=null).map(x=>({m:ageMonths(x.date,data.baby.birth),v:Number(x[metric]),date:x.date})).filter(p=>p.m>=0&&p.m<=24&&p.v>0);
+  function chart(metric,label,unit,rows,sex,field){
+    field=field||metric;
+    const points=rows.filter(x=>x[field]!==''&&x[field]!=null).map(x=>({m:ageMonths(x.date,data.baby.birth),v:Number(x[field]),date:x.date})).filter(p=>p.m>=0&&p.m<=24&&p.v>0);
     if(!points.length)return '<div class="bc49-empty">Chưa có số đo '+label.toLowerCase()+' hợp lệ trong giai đoạn 0–24 tháng.</div>';
     const all=Array.from({length:25},(_,i)=>lmsAt(metric,sex,i)).filter(Boolean);
     const vals=points.map(p=>p.v).concat(all.flatMap(l=>zCuts.map(z=>l[1]*Math.pow(1+l[0]*l[2]*z,1/l[0]))));
@@ -63,7 +64,7 @@ window.WHO_GROWTH={
     const latest=recent[recent.length-1];
     const result=latest?'<div class="bc49-result"><small>ĐÁNH GIÁ THAM KHẢO – LẦN ĐO MỚI NHẤT</small><b>'+escW(latest.x.date)+' · '+Number(latest.x.weight).toFixed(2)+' kg</b><span>Z-score '+latest.z.toFixed(2)+' · bách phân vị khoảng '+pct(latest.z).toFixed(1)+'</span><p>'+status(latest.z)+'</p></div>':'<div class="bc49-empty">Nhập số đo cân nặng và ngày đo để tính Z-score tham khảo.</div>';
     host.innerHTML='<section class="card form-card bc49-panel"><h2>📈 Biểu đồ tăng trưởng WHO (0–24 tháng)</h2><p class="muted">Tham chiếu WHO Child Growth Standards 2006. Bé: '+escW(baby.sex)+' · Ngày sinh: '+escW(baby.birth)+'.</p>'+result+
-    metrics.map(([key,label,unit])=>chart(key,label,unit,rows,sex)).join('')+
+    metrics.map(([key,label,unit])=>chart(key,label,unit,rows,sex,key==='length'?'height':key)).join('')+
     '<div class="bc49-table"><b>Lịch sử số đo</b>'+(rows.length?rows.slice().reverse().map(x=>'<div><span>'+escW(x.date)+'</span><span>'+(x.weight?escW(x.weight)+' kg':'—')+'</span><span>'+(x.height?escW(x.height)+' cm':'—')+'</span><span>'+(x.head?escW(x.head)+' cm':'—')+'</span></div>').join(''):'<p class="muted">Chưa có số đo.</p>')+'</div>'+
     '<p class="bc49-disclaimer">Biểu đồ là công cụ theo dõi sàng lọc, không chẩn đoán. Một điểm đo đơn lẻ không kết luận tình trạng dinh dưỡng; cần xem xu hướng nhiều lần đo, tuổi thai khi sinh, cách đo và đánh giá của nhân viên y tế. Chuẩn chiều dài nằm phù hợp trẻ dưới 2 tuổi. Trẻ sinh non cần được đánh giá tuổi hiệu chỉnh theo hướng dẫn chuyên môn.</p></section>';
   };
