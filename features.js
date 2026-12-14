@@ -1,7 +1,7 @@
 /* BabyCare AI – bộ tính năng mở rộng */
 (()=>{
   const $=s=>document.querySelector(s);
-  const APP_VERSION='4.7.0';
+  const APP_VERSION='4.8.0';
   const APP_BUILD_DATE='14/12/2026';
   const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const dateNow=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
@@ -147,11 +147,15 @@
     const health=(data.health||[]).filter(x=>x.date>=from&&x.date<=to),feed=entries.filter(x=>x.type==='feeding'),sleep=entries.filter(x=>x.type==='sleep'),meals=entries.filter(x=>x.type==='meal'),growth=entries.filter(x=>x.type==='growth');
     const milk=feed.reduce((s,x)=>s+(Number(x.amount)||0),0),sleepM=sleep.reduce((s,x)=>s+(Number(x.duration)||0),0),active=new Set(entries.map(x=>x.date)).size;
     const last=[...growth].reverse().find(x=>x.weight||x.height||x.head),vax=Object.values(data.vaccineRecords||{}),vaxDone=vax.filter(x=>x.actualDate||x.legacyDone).length;
+    const temps=health.map(x=>{const m=String(x.value||'').match(/(\d{2}(?:[.,]\d)?)/);return m?{date:x.date,time:x.time||'',value:Number(m[1].replace(',','.')),note:x.symptoms||x.note||''}:null}).filter(x=>x&&x.value>=34&&x.value<=43).sort((a,b)=>(a.date+' '+a.time).localeCompare(b.date+' '+b.time)).slice(-12);
+    const medicines=(data.medicines||[]).filter(x=>(x.start||'')<=to&&(!x.end||x.end>=from));
     const fmt=n=>Number(n||0).toLocaleString('vi-VN');
     return '<div id="printArea" class="card form-card bc37-report"><div class="bc37-title"><span class="eyebrow">BABYCARE AI 3.7 · HỒ SƠ GIA ĐÌNH</span><h2>📑 Báo cáo chăm sóc 30 ngày</h2><p>'+esc(data.baby.name||'Bé yêu')+' · '+esc(data.baby.birth||'Chưa có ngày sinh')+' · '+esc(data.baby.sex||'Chưa cập nhật')+'</p><small>'+from+' đến '+to+'</small></div>'+
     '<div class="report-grid"><div><small>Tổng sữa đã ghi</small><b>'+fmt(milk)+' ml</b></div><div><small>Thời gian ngủ đã ghi</small><b>'+(sleepM/60).toFixed(1)+' giờ</b></div><div><small>Bữa ăn đã ghi</small><b>'+meals.length+'</b></div><div><small>Ngày có nhật ký</small><b>'+active+'/30</b></div><div><small>Ghi nhận sức khỏe</small><b>'+health.length+'</b></div><div><small>Mũi tiêm đã đánh dấu</small><b>'+vaxDone+'</b></div></div>'+
     '<h3>📈 Trung bình theo ngày có nhật ký</h3><p>'+(active?Math.round(milk/active):0)+' ml sữa/ngày · '+(active?(sleepM/60/active).toFixed(1):'0.0')+' giờ ngủ/ngày · '+(active?(meals/active).toFixed(1):'0.0')+' bữa/ngày.</p>'+
     '<h3>⚖️ Số đo tăng trưởng gần nhất</h3><p>'+(last?'Ngày '+esc(last.date)+' · Cân nặng: '+esc(last.weight||'—')+' kg · Chiều dài: '+esc(last.height||'—')+' cm · Vòng đầu: '+esc(last.head||'—')+' cm.':'Chưa có số đo trong giai đoạn này.')+'</p>'+
+    '<h3>🌡️ Diễn biến nhiệt độ đã ghi</h3>'+(temps.length?'<div class="bc48-temp-list">'+temps.map(x=>'<div><span>'+esc(x.date)+' '+esc(x.time)+'</span><b>'+x.value.toFixed(1)+' °C</b><small>'+esc(x.note)+'</small></div>').join('')+'</div>':'<p>Chưa có số đo nhiệt độ hợp lệ trong 30 ngày.</p>')+
+    '<h3>💊 Thuốc / vitamin có lịch trong giai đoạn</h3>'+(medicines.length?'<ul>'+medicines.map(x=>'<li>'+esc(x.name)+' · '+esc(x.dose||'Liều chưa ghi')+' · '+esc(x.start||'')+' → '+esc(x.end||'Đang theo dõi')+'</li>').join('')+'</ul>':'<p>Chưa có lịch thuốc trong giai đoạn này.</p>')+
     '<h3>🩺 Sức khỏe gần đây</h3>'+(health.length?'<ul>'+health.slice(-8).map(x=>'<li>'+esc(x.date)+' · '+esc(x.kind)+' · '+esc(x.value||'')+' '+esc(x.note||'')+'</li>').join('')+'</ul>':'<p>Chưa có bản ghi sức khỏe trong giai đoạn này.</p>')+
     '<h3>📝 Nhật ký chăm sóc</h3><p>'+entries.length+' bản ghi: '+feed.length+' lần uống sữa, '+sleep.length+' lần ngủ, '+meals.length+' bữa ăn và '+growth.length+' lần đo tăng trưởng.</p>'+
     '<p class="bc37-disclaimer">Báo cáo chỉ tổng hợp dữ liệu gia đình đã nhập. Ngày không có dữ liệu không đồng nghĩa bé không được chăm sóc. Không dùng báo cáo này để tự chẩn đoán hoặc thay thế tư vấn y tế.</p>'+
@@ -166,7 +170,8 @@
       let value=x.type==='feeding'?(x.amount||0)+' ml':x.type==='sleep'?(Number(x.duration)||0)+' phút':x.type==='growth'?'Cân nặng '+(x.weight||'')+' kg; dài '+(x.height||'')+' cm; vòng đầu '+(x.head||'')+' cm':(x.value||x.amount||'');
       rows.push([x.date,x.type,x.title||x.food||'',value,x.note||'']);
     });
-    (data.health||[]).filter(x=>x.date>=from&&x.date<=to).forEach(x=>rows.push([x.date,'Sức khỏe',x.kind||'',x.value||'',x.note||'']));
+    (data.health||[]).filter(x=>x.date>=from&&x.date<=to).forEach(x=>rows.push([x.date+' '+(x.time||''),'Sức khỏe',x.kind||'',x.value||'',(x.severity?'Mức độ: '+x.severity+'; ':'')+(x.symptoms||'')+' '+(x.note||'')]));
+    (data.medicines||[]).filter(x=>(x.start||'')<=to&&(!x.end||x.end>=from)).forEach(x=>rows.push([x.start||from,'Thuốc / vitamin',x.name||'',x.dose||'',(x.time||'')+' '+(x.note||'')]));
     Object.entries(data.vaccineRecords||{}).forEach(([id,x])=>{if(x.actualDate&&x.actualDate>=from&&x.actualDate<=to)rows.push([x.actualDate,'Tiêm chủng',id,x.product||'Đã tiêm',x.note||''])});
     const csv='\\uFEFF'+rows.map(row=>row.map(v=>'"'+cell(v).replace(/"/g,'""')+'"').join(',')).join('\\r\\n');
     const blob=new Blob([csv],{type:'text/csv;charset=utf-8'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='BabyCare-Report-'+from+'-'+to+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1200);
