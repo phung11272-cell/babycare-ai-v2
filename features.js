@@ -1,7 +1,7 @@
 /* BabyCare AI – bộ tính năng mở rộng */
 (()=>{
   const $=s=>document.querySelector(s);
-  const APP_VERSION='4.5.0';
+  const APP_VERSION='4.6.0';
   const APP_BUILD_DATE='14/12/2026';
   const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const dateNow=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
