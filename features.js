@@ -1,7 +1,7 @@
 /* BabyCare AI – bộ tính năng mở rộng */
 (()=>{
   const $=s=>document.querySelector(s);
-  const APP_VERSION='5.1.0';
+  const APP_VERSION='5.2.0';
   const APP_BUILD_DATE='14/12/2026';
   const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const dateNow=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
@@ -73,7 +73,8 @@
     $('#familyForm')?.addEventListener('submit',saveFamily);
     $('#reminderForm')?.addEventListener('submit',saveReminder);
     $('#printReport')?.addEventListener('click',()=>window.print());
-    $('#view').querySelectorAll('[data-care-prompt]').forEach(b=>b.onclick=()=>window.babycareAskAI?.(b.dataset.carePrompt));
+    initQuickDiary();
+     $('#view').querySelectorAll('[data-care-prompt]').forEach(b=>b.onclick=()=>window.babycareAskAI?.(b.dataset.carePrompt));
     $('#careOpenChat')?.addEventListener('click',()=>document.querySelector('#chatFab')?.click());
     $('#exportReportCsv')?.addEventListener('click',exportReportCsv);
     $('#exportData')?.addEventListener('click',exportData);
@@ -86,6 +87,63 @@
     $('#importData')?.addEventListener('change',importData);
     $('#view').querySelectorAll('[data-delete]').forEach(b=>b.onclick=()=>removeItem(type,b.dataset.delete));
     $('#view').querySelectorAll('[data-milestone]').forEach(b=>b.onchange=()=>{let id=b.dataset.milestone;if(b.checked){if(!data.milestones.some(x=>x.id===id))data.milestones.push({id,done:true,date:dateNow()})}else data.milestones=data.milestones.filter(x=>x.id!==id);save();});
+  }
+  // BabyCare AI 5.2 — nhập nhanh/đọc giọng nói, luôn xác nhận trước khi lưu.
+  function quickDiaryHtml(){
+    return '<section class="card form-card bc52-quick"><span class="eyebrow">BABYCARE AI · 5.2</span><h2>⚡ Ghi nhật ký thông minh</h2><p class="muted">Nhập hoặc đọc một câu tự nhiên. Ứng dụng nhận diện loại ghi nhận và tạo bản xem trước; chỉ lưu khi gia đình xác nhận.</p><form id="bc52QuickForm"><textarea id="bc52QuickText" rows="3" placeholder="Ví dụ: Bé uống 120 ml sữa lúc 8 giờ 30&#10;Bé ngủ từ 9 giờ đến 10 giờ 15&#10;Bé ăn cháo bí đỏ 80 ml lúc 11 giờ"></textarea><div class="bc52-quick-actions"><button type="button" class="secondary" id="bc52Voice">🎙️ Đọc bằng giọng nói</button><button type="submit" class="primary">Phân tích ghi chú</button></div><small id="bc52VoiceStatus" class="muted">Giọng nói tùy thuộc trình duyệt; nếu không hỗ trợ, bạn vẫn có thể nhập văn bản.</small></form><div id="bc52Preview"></div></section>';
+  }
+  function bc52LocalDateTime(date,time){return (date||dateNow())+'T'+(time||new Date().toTimeString().slice(0,5))}
+  function bc52Analyze(text){
+    const s=String(text||'').trim(),lower=s.toLowerCase();
+    let type='health';
+    if (/(ngủ|ngủ dậy|thức dậy|giấc ngủ)/.test(lower)) type='sleep';
+    else if (/(ăn dặm|ăn cháo|ăn bột|bữa ăn|ăn trái cây|ăn rau)/.test(lower)) type='meal';
+    else if (/(uống sữa|bú|sữa mẹ|sữa công thức|ml sữa)/.test(lower)) type='feeding';
+    const nums=[...s.matchAll(/(\d+(?:[.,]\d+)?)\s*(ml|g|gram|kg|giờ|phút|p)?/gi)] ;
+    let amount='';
+    if(type==='feeding'||type==='meal'){const m=nums.find(x=>/^(ml|g|gram)$/i.test(x[2]||''));if(m)amount=m[1].replace(',','.')}
+    const times=[...s.matchAll(/(?:lúc\s*)?(\d{1,2})(?:[:h giờ]\s*(\d{1,2}))?/gi)].map(m=>({h:+m[1],m:m[2]?+m[2]:0})).filter(x=>x.h<=23&&x.m<=59);
+    const dm=s.match(/(\d{1,2})[\/.-](\d{1,2})(?:[\/.-](\d{4}))?/);let date=dateNow();
+    if(dm){const y=+(dm[3]||new Date().getFullYear());date=y+'-'+String(+dm[2]).padStart(2,'0')+'-'+String(+dm[1]).padStart(2,'0')}
+    const fmt=x=>String(x.h).padStart(2,'0')+':'+String(x.m).padStart(2,'0');
+    const detail=s.replace(/(bé|con|em bé)?\s*(ăn dặm|ăn cháo|ăn bột|ăn|uống sữa|bú|ngủ|ngủ từ|ngủ lúc|sốt|ho|sổ mũi)/ig,'').trim().slice(0,100)||s;
+    return {type,date,time:times.length?fmt(times[0]):new Date().toTimeString().slice(0,5),endTime:times.length>1?fmt(times[1]):'',amount,detail,original:s};
+  }
+  function bc52Preview(p){
+    const host=$('#bc52Preview');if(!host)return;
+    const labels={feeding:'🍼 Sữa',sleep:'🌙 Giấc ngủ',meal:'🥣 Ăn dặm',health:'🩺 Sức khỏe'};
+    host.innerHTML='<div class="bc52-preview"><b>🔍 Kiểm tra trước khi lưu</b><div class="field"><label>Loại ghi nhận</label><select id="bc52Type">'+Object.entries(labels).map(([k,v])=>'<option value="'+k+'" '+(p.type===k?'selected':'')+'>'+v+'</option>').join('')+'</select></div><div class="row"><div class="field"><label>Ngày</label><input id="bc52Date" type="date" value="'+esc(p.date)+'"></div><div class="field"><label>Giờ</label><input id="bc52Time" type="time" value="'+esc(p.time)+'"></div></div><div class="field"><label>Lượng (ml / gram nếu có)</label><input id="bc52Amount" inputmode="decimal" value="'+esc(p.amount)+'" placeholder="Không bắt buộc"></div><div class="field"><label>Nội dung / món ăn / triệu chứng</label><textarea id="bc52Detail" rows="2">'+esc(p.detail)+'</textarea></div><div id="bc52EndWrap" class="field" '+(p.type==='sleep'?'':'hidden')+'><label>Giờ thức dậy (nếu có)</label><input id="bc52EndTime" type="time" value="'+esc(p.endTime)+'"></div><div class="bc52-quick-actions"><button type="button" class="primary" id="bc52Confirm">✓ Xác nhận và lưu</button><button type="button" class="secondary" id="bc52Cancel">Hủy</button></div><small class="muted">Hãy kiểm tra ngày, giờ và số lượng. Ứng dụng không tự lưu khi chưa xác nhận.</small></div>';
+    host.querySelector('#bc52Type').onchange=e=>host.querySelector('#bc52EndWrap').hidden=e.target.value!=='sleep';
+    host.querySelector('#bc52Cancel').onclick=()=>{host.innerHTML=''};
+    host.querySelector('#bc52Confirm').onclick=()=>{
+      const type=$('#bc52Type').value,date=$('#bc52Date').value||dateNow(),time=$('#bc52Time').value||'',amount=$('#bc52Amount').value.trim(),detail=$('#bc52Detail').value.trim();
+      if((type==='feeding'||type==='meal')&&amount&&(!Number.isFinite(Number(amount))||Number(amount)<=0)){toast('Lượng nhập phải là số lớn hơn 0');return}
+      if(type==='feeding'||type==='meal'){
+        const x={id:Date.now(),type,title:type==='feeding'?'Uống sữa':(detail||'Bữa ăn'),date,time,note:''};
+        if(type==='feeding'){x.amount=Number(amount)||0;x.value=x.amount?x.amount+' ml':'Chưa nhập lượng'}
+        else{x.food=detail||'Bữa ăn';x.amount=amount;x.value=amount||'Đã ăn'}
+        data.entries.push(x);
+      }else if(type==='sleep'){
+        const start=bc52LocalDateTime(date,time),endTime=$('#bc52EndTime')?.value||'',end=endTime?bc52LocalDateTime(date,endTime):'';
+        const a=new Date(start),b=end?new Date(end):null;if(b&&b<=a){toast('Giờ thức dậy phải sau giờ bắt đầu ngủ');return}
+        const x={id:Date.now(),type:'sleep',title:'Giấc ngủ',date,time,start:a.toISOString(),note:detail};
+        if(b){x.end=b.toISOString();x.duration=(b-a)/60000;x.value=Math.floor(x.duration/60)+' giờ '+Math.round(x.duration%60)+' phút'}else x.value='Đang ngủ · nhập giờ thức dậy sau';
+        data.entries.push(x);
+      }else{data.health=data.health||[];data.health.push({id:Date.now(),kind:'Ghi nhanh',value:'',date,time,severity:'',symptoms:detail,note:'Được tạo từ Ghi nhật ký thông minh'})}
+      save();if(typeof refresh==='function')refresh();host.innerHTML='<div class="bc52-saved">✅ Đã lưu vào nhật ký. Bạn có thể sửa hoặc xóa trong mục Theo dõi.</div>';toast('Đã lưu nhật ký!');
+    };
+  }
+  function initQuickDiary(){
+    $('#bc52QuickForm')?.addEventListener('submit',e=>{e.preventDefault();const t=$('#bc52QuickText').value.trim();if(!t){toast('Hãy nhập nội dung trước');return}bc52Preview(bc52Analyze(t))});
+    $('#bc52Voice')?.addEventListener('click',()=>{
+      const SR=window.SpeechRecognition||window.webkitSpeechRecognition,status=$('#bc52VoiceStatus');
+      if(!SR){status.textContent='Trình duyệt này chưa hỗ trợ nhận diện giọng nói. Hãy nhập nội dung bằng bàn phím.';return}
+      const rec=new SR();rec.lang='vi-VN';rec.interimResults=false;rec.maxAlternatives=1;status.textContent='Đang nghe… Hãy nói nội dung nhật ký.';
+      rec.onresult=e=>{$('#bc52QuickText').value=e.results[0][0].transcript;status.textContent='Đã nhận giọng nói. Nhấn “Phân tích ghi chú” để kiểm tra.'};
+      rec.onerror=e=>{status.textContent='Không nhận được giọng nói ('+e.error+'). Bạn có thể nhập văn bản.'};
+      rec.onend=()=>{if(status.textContent.startsWith('Đang nghe'))status.textContent='Đã dừng nghe. Bạn có thể thử lại hoặc nhập văn bản.'};
+      try{rec.start()}catch(_){status.textContent='Không thể bật micro. Hãy kiểm tra quyền micro của trình duyệt.'}
+    });
   }
   function aiCareCenterHtml(){
     const now=dateNow(),todayRows=(data.entries||[]).filter(x=>x.date===now);
@@ -103,7 +161,7 @@
       ['💗 Điều cần lưu ý','Rà soát nhật ký sức khỏe, thuốc và các ghi nhận gần đây. Nêu điều gia đình nên theo dõi hoặc trao đổi với bác sĩ; không chẩn đoán, không đề xuất tự đổi liều thuốc.'],
       ['🍼 Gợi ý ghi nhật ký','Dựa vào dữ liệu hiện có, đề xuất những thông tin gia đình nên ghi thêm để báo cáo chăm sóc bé đầy đủ hơn. Không xem ngày không có ghi nhận là ngày bé không được chăm sóc.']
     ];
-    return '<section class="card form-card bc50-hero"><span class="eyebrow">BABYCARE AI · 5.0</span><h2>🧠 Trung tâm phân tích chăm sóc bé</h2><p class="muted">Tổng hợp nhật ký đã lưu để gia đình xem nhanh và đặt câu hỏi cho AI. AI chỉ phân tích dữ liệu được ghi nhận, không thay thế bác sĩ.</p><div class="bc50-grid"><div><small>Sữa đã ghi · 7 ngày</small><b>'+Math.round(milk7).toLocaleString('vi-VN')+' ml</b></div><div><small>Ngủ đã ghi · 7 ngày</small><b>'+sleep7.toFixed(1)+' giờ</b></div><div><small>Bữa ăn · 7 ngày</small><b>'+meals7+' lượt</b></div><div><small>Ngày có nhật ký · 7 ngày</small><b>'+days7+'/7 ngày</b></div><div><small>Ghi nhận sức khỏe · 30 ngày</small><b>'+health+' lượt</b></div><div><small>Lần đo tăng trưởng · 30 ngày</small><b>'+growth+' lượt</b></div></div><p class="bc50-note">Các số liệu là tổng ghi nhận trong ứng dụng, không phải đánh giá đủ/thiếu so với nhu cầu y khoa. Ngày trống không được tính là bé không ăn, không ngủ hoặc không được chăm sóc.</p></section><section class="card form-card"><h2>✨ Báo cáo thông minh</h2><p class="muted">Chọn một nội dung để BabyCare AI đọc nhật ký và phân tích.</p><div class="bc50-actions">'+prompts.map(([label,p])=>'<button type="button" class="secondary" data-care-prompt="'+esc(p)+'">'+label+'</button>').join('')+'</div></section><section class="card form-card"><h2>📌 Nhật ký hôm nay</h2><div class="bc50-grid"><div><small>Sữa</small><b>'+Math.round(sum(todayRows.filter(x=>x.type==='feeding'),x=>x.amount))+' ml</b></div><div><small>Lần bú</small><b>'+todayRows.filter(x=>x.type==='feeding').length+'</b></div><div><small>Giấc ngủ</small><b>'+todayRows.filter(x=>x.type==='sleep').length+'</b></div><div><small>Bữa ăn</small><b>'+todayRows.filter(x=>x.type==='meal').length+'</b></div></div><p class="muted">Mở chat AI để hỏi thêm về nhật ký, chăm sóc, dinh dưỡng hoặc chuẩn bị câu hỏi khi đi khám.</p><button type="button" class="primary" id="careOpenChat">💬 Trò chuyện với BabyCare AI</button></section>'+aiWatchHtml();
+    return quickDiaryHtml()+'<section class="card form-card bc50-hero"><span class="eyebrow">BABYCARE AI · 5.0</span><h2>🧠 Trung tâm phân tích chăm sóc bé</h2><p class="muted">Tổng hợp nhật ký đã lưu để gia đình xem nhanh và đặt câu hỏi cho AI. AI chỉ phân tích dữ liệu được ghi nhận, không thay thế bác sĩ.</p><div class="bc50-grid"><div><small>Sữa đã ghi · 7 ngày</small><b>'+Math.round(milk7).toLocaleString('vi-VN')+' ml</b></div><div><small>Ngủ đã ghi · 7 ngày</small><b>'+sleep7.toFixed(1)+' giờ</b></div><div><small>Bữa ăn · 7 ngày</small><b>'+meals7+' lượt</b></div><div><small>Ngày có nhật ký · 7 ngày</small><b>'+days7+'/7 ngày</b></div><div><small>Ghi nhận sức khỏe · 30 ngày</small><b>'+health+' lượt</b></div><div><small>Lần đo tăng trưởng · 30 ngày</small><b>'+growth+' lượt</b></div></div><p class="bc50-note">Các số liệu là tổng ghi nhận trong ứng dụng, không phải đánh giá đủ/thiếu so với nhu cầu y khoa. Ngày trống không được tính là bé không ăn, không ngủ hoặc không được chăm sóc.</p></section><section class="card form-card"><h2>✨ Báo cáo thông minh</h2><p class="muted">Chọn một nội dung để BabyCare AI đọc nhật ký và phân tích.</p><div class="bc50-actions">'+prompts.map(([label,p])=>'<button type="button" class="secondary" data-care-prompt="'+esc(p)+'">'+label+'</button>').join('')+'</div></section><section class="card form-card"><h2>📌 Nhật ký hôm nay</h2><div class="bc50-grid"><div><small>Sữa</small><b>'+Math.round(sum(todayRows.filter(x=>x.type==='feeding'),x=>x.amount))+' ml</b></div><div><small>Lần bú</small><b>'+todayRows.filter(x=>x.type==='feeding').length+'</b></div><div><small>Giấc ngủ</small><b>'+todayRows.filter(x=>x.type==='sleep').length+'</b></div><div><small>Bữa ăn</small><b>'+todayRows.filter(x=>x.type==='meal').length+'</b></div></div><p class="muted">Mở chat AI để hỏi thêm về nhật ký, chăm sóc, dinh dưỡng hoặc chuẩn bị câu hỏi khi đi khám.</p><button type="button" class="primary" id="careOpenChat">💬 Trò chuyện với BabyCare AI</button></section>'+aiWatchHtml();
   }
   function aiWatchHtml(){
     const today=dateNow(),soon=new Date();soon.setDate(soon.getDate()+3);
